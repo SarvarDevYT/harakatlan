@@ -425,11 +425,15 @@ class GameState extends ChangeNotifier {
       const palette = [Color(0xFF6E94E0), Color(0xFFF2B36B), Color(0xFF3E9A8A), Color(0xFFB07FE0), Color(0xFFE07F9A)];
       final list = (res['players'] as List? ?? []).cast<Map>();
 
-      // Filter out test players and ping accounts
+      // Filter out test players, ping accounts, dummy accounts with 111111, and player's own name
+      final myName = playerName.trim().toLowerCase();
       final filteredList = list.where((p) {
-        final n = (p['name'] as String? ?? '').toLowerCase();
+        final n = (p['name'] as String? ?? '').toLowerCase().trim();
         final id = (p['uid'] as String? ?? '').toLowerCase();
-        return !n.startsWith('test_') && !n.contains('ping') && !id.contains('ping') && n.isNotEmpty;
+        if (n.isEmpty) return false;
+        if (myName.isNotEmpty && (n == myName || n.startsWith(myName))) return false;
+        if (n.contains('111111') || n.startsWith('test_') || n.contains('ping') || id.contains('ping')) return false;
+        return true;
       }).toList();
 
       final fetched = [
@@ -456,7 +460,7 @@ class GameState extends ChangeNotifier {
       final seed = _seedRivals();
       final combined = [...fetched];
       for (final s in seed) {
-        if (!combined.any((c) => c.id == s.id || c.name.toLowerCase() == s.name.toLowerCase())) {
+        if (s.name.toLowerCase() != myName && !combined.any((c) => c.id == s.id || c.name.toLowerCase() == s.name.toLowerCase())) {
           combined.add(s);
         }
       }
@@ -1002,9 +1006,13 @@ class GameState extends ChangeNotifier {
     lastStepCounter = j['lastStepCounter'] as int?;
     history = (j['history'] as Map? ?? {}).map((k, v) => MapEntry(k as String, (v as num).toDouble()));
     claimedRewards = ((j['claimedRewards'] as List?) ?? []).cast<String>().toSet();
+    final myName = playerName.toLowerCase().trim();
     rivals = ((j['rivals'] as List?) ?? [])
         .map((r) => Rival.fromJson(Map<String, dynamic>.from(r as Map)))
-        .where((r) => !r.name.toLowerCase().startsWith('test_') && !r.name.toLowerCase().contains('ping'))
+        .where((r) {
+          final n = r.name.toLowerCase().trim();
+          return !n.startsWith('test_') && !n.contains('ping') && !n.contains('111111') && n != myName;
+        })
         .toList();
     if (rivals.isEmpty) rivals = _seedRivals();
     final c = j['clan'];

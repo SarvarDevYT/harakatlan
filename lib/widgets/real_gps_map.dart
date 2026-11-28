@@ -47,6 +47,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   String _selectedTerritory = 'own'; // 'own', 'ali', 'madina', 'clan'
   bool _trackingActive = true;
   bool _hasRealGps = false;
+  bool _showCard = false;
 
   late final AnimationController _pulseAnim =
       AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
@@ -286,7 +287,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   width: 90,
                   height: 90,
                   child: GestureDetector(
-                    onTap: () => setState(() => _selectedTerritory = 'own'),
+                    onTap: () => setState(() {
+                      _selectedTerritory = 'own';
+                      _showCard = true;
+                    }),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -339,7 +343,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   width: 80,
                   height: 80,
                   child: GestureDetector(
-                    onTap: () => setState(() => _selectedTerritory = 'ali'),
+                    onTap: () => setState(() {
+                      _selectedTerritory = 'ali';
+                      _showCard = true;
+                    }),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -374,7 +381,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   width: 80,
                   height: 80,
                   child: GestureDetector(
-                    onTap: () => setState(() => _selectedTerritory = 'madina'),
+                    onTap: () => setState(() {
+                      _selectedTerritory = 'madina';
+                      _showCard = true;
+                    }),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -409,7 +419,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   width: 90,
                   height: 80,
                   child: GestureDetector(
-                    onTap: () => setState(() => _selectedTerritory = 'clan'),
+                    onTap: () => setState(() {
+                      _selectedTerritory = 'clan';
+                      _showCard = true;
+                    }),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -496,59 +509,52 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
           ),
         ),
 
-        // Bottom Selected Territory Info Card
+        // Bottom Selected Territory Info Card (Collapsible)
         Positioned(
           left: 14,
           right: 14,
           bottom: 96 + MediaQuery.paddingOf(context).bottom,
-          child: _selectedTerritory == 'own'
-              ? GlassCard(
-                  color: const Color(0xF2141414),
-                  radius: 28,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
+          child: !_showCard
+              ? Center(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _showCard = true),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xF2141414),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: QC.lime, width: 1.5),
+                        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 4))],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: const BoxDecoration(color: QC.lime, shape: BoxShape.circle),
-                            child: const Icon(Icons.castle_rounded, color: QC.bg, size: 24),
+                          Icon(
+                            _selectedTerritory == 'own'
+                                ? Icons.castle_rounded
+                                : _selectedTerritory == 'clan'
+                                    ? Icons.groups_rounded
+                                    : Icons.fort_rounded,
+                            color: QC.lime,
+                            size: 18,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text("Sizning shahar hududingiz", style: display(17)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "${g.ownTiles} katak · ${(g.ownTiles * 0.15).toStringAsFixed(1)} km² himoyalangan",
-                                  style: body(13, color: QC.muted),
-                                ),
-                              ],
-                            ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _selectedTerritory == 'own'
+                                ? "Sizning shahar hududingiz"
+                                : _selectedTerritory == 'clan'
+                                    ? "Markaziy klan sektori"
+                                    : "${selectedRival.name} qal'asi",
+                            style: display(14, color: QC.text),
                           ),
-                          Chip2('${g.castleLevel}-daraja', background: QC.lime, foreground: QC.bg),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.keyboard_arrow_up_rounded, color: QC.lime, size: 20),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              "Yuring — yurgan ko'chalaringiz yashil chiziq bilan chiziladi va sizning hududingizga aylanadi!",
-                              style: body(12, color: QC.textSoft),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 )
-              : _selectedTerritory == 'clan'
+              : _selectedTerritory == 'own'
                   ? GlassCard(
                       color: const Color(0xF2141414),
                       radius: 28,
@@ -561,92 +567,167 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                               Container(
                                 width: 46,
                                 height: 46,
-                                decoration: const BoxDecoration(color: Color(0xFF7FE3D6), shape: BoxShape.circle),
-                                child: const Icon(Icons.groups_rounded, color: QC.bg, size: 24),
+                                decoration: const BoxDecoration(color: QC.lime, shape: BoxShape.circle),
+                                child: const Icon(Icons.castle_rounded, color: QC.bg, size: 24),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text("Markaziy klan sektori", style: display(17)),
-                                    Text("Hozirda 4 ta klan da'vogarlik qilmoqda", style: body(13, color: QC.muted)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          LimeButton(
-                            label: "Klan bilan hududni bosib olish",
-                            icon: Icons.flag_rounded,
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text("Klaningiz bilan ushbu sektorga da'vogarlik qildingiz!")),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    )
-                  : GlassCard(
-                      color: const Color(0xF2141414),
-                      radius: 28,
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: selectedRival.color,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    selectedRival.name.isNotEmpty ? selectedRival.name[0] : '?',
-                                    style: display(18, color: Colors.white),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text("${selectedRival.name}ning qal'asi · Lv ${selectedRival.castleLevel}", style: display(17)),
+                                    Text("Sizning shahar hududingiz", style: display(17)),
+                                    const SizedBox(height: 2),
                                     Text(
-                                      "Siz ${g.power.toStringAsFixed(1)} km · U ${selectedRival.power.toStringAsFixed(1)} km",
+                                      "${g.ownTiles} katak · ${(g.ownTiles * 0.15).toStringAsFixed(1)} km² himoyalangan",
                                       style: body(13, color: QC.muted),
                                     ),
                                   ],
                                 ),
                               ),
+                              Chip2('${g.castleLevel}-daraja', background: QC.lime, foreground: QC.bg),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () => setState(() => _showCard = false),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(color: QC.surface2, shape: BoxShape.circle),
+                                  child: const Icon(Icons.close_rounded, size: 18, color: QC.textSoft),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 14),
-                          LimeButton(
-                            label: "${selectedRival.name} hududiga hujum",
-                            icon: Icons.bolt_rounded,
-                            onPressed: () async {
-                              final err = g.attackBlockReason(selectedRival);
-                              if (err != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-                                return;
-                              }
-                              final res = await runWithSpinner(context, () => g.attack(selectedRival));
-                              if (res == null || !context.mounted) return;
-                              Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => AttackResultScreen(result: res)),
-                              );
-                            },
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  "Yuring — yurgan ko'chalaringiz yashil chiziq bilan chiziladi va sizning hududingizga aylanadi!",
+                                  style: body(12, color: QC.textSoft),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ),
+                    )
+                  : _selectedTerritory == 'clan'
+                      ? GlassCard(
+                          color: const Color(0xF2141414),
+                          radius: 28,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: const BoxDecoration(color: Color(0xFF7FE3D6), shape: BoxShape.circle),
+                                    child: const Icon(Icons.groups_rounded, color: QC.bg, size: 24),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text("Markaziy klan sektori", style: display(17)),
+                                        Text("Hozirda 4 ta klan da'vogarlik qilmoqda", style: body(13, color: QC.muted)),
+                                      ],
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => setState(() => _showCard = false),
+                                    child: Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(color: QC.surface2, shape: BoxShape.circle),
+                                      child: const Icon(Icons.close_rounded, size: 18, color: QC.textSoft),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              LimeButton(
+                                label: "Klan bilan hududni bosib olish",
+                                icon: Icons.flag_rounded,
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Klaningiz bilan ushbu sektorga da'vogarlik qildingiz!")),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        )
+                      : GlassCard(
+                          color: const Color(0xF2141414),
+                          radius: 28,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: selectedRival.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        selectedRival.name.isNotEmpty ? selectedRival.name[0] : '?',
+                                        style: display(18, color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text("${selectedRival.name}ning qal'asi · Lv ${selectedRival.castleLevel}", style: display(17)),
+                                        Text(
+                                          "Siz ${g.power.toStringAsFixed(1)} km · U ${selectedRival.power.toStringAsFixed(1)} km",
+                                          style: body(13, color: QC.muted),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => setState(() => _showCard = false),
+                                    child: Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(color: QC.surface2, shape: BoxShape.circle),
+                                      child: const Icon(Icons.close_rounded, size: 18, color: QC.textSoft),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              LimeButton(
+                                label: "${selectedRival.name} hududiga hujum",
+                                icon: Icons.bolt_rounded,
+                                onPressed: () async {
+                                  final err = g.attackBlockReason(selectedRival);
+                                  if (err != null) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                                    return;
+                                  }
+                                  final res = await runWithSpinner(context, () => g.attack(selectedRival));
+                                  if (res == null || !context.mounted) return;
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => AttackResultScreen(result: res)),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
         ),
       ],
     );

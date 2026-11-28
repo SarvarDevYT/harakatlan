@@ -30,6 +30,7 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   int _mapMode = 0; // 0: Jonli GPS Xarita, 1: Taktik Orol
   String _selected = 'ali';
+  bool _showIslandCard = false;
   final _view = TransformationController();
   Size? _laidOutFor;
 
@@ -42,9 +43,18 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
-    final Rival? rival = g.rivals.isEmpty
+    final myName = g.playerName.trim().toLowerCase();
+    final validRivals = g.rivals
+        .where((r) =>
+            r.name.trim().toLowerCase() != myName &&
+            !r.name.contains('111111') &&
+            !r.name.toLowerCase().startsWith('test_') &&
+            !r.name.toLowerCase().contains('ping'))
+        .toList();
+
+    final Rival? rival = validRivals.isEmpty
         ? null
-        : g.rivals.firstWhere((r) => r.id == _selected, orElse: () => g.rivals.first);
+        : validRivals.firstWhere((r) => r.id == _selected, orElse: () => validRivals.first);
 
     return LayoutBuilder(builder: (context, c) {
       final box = Size(c.maxWidth, c.maxHeight);
@@ -71,38 +81,44 @@ class _MapScreenState extends State<MapScreen> {
           const Positioned.fill(child: RealGpsMapWidget())
         else ...[
           Container(color: const Color(0xFF0E3A57)),
-          InteractiveViewer(
-            transformationController: _view,
-            constrained: false,
-            minScale: 0.8,
-            maxScale: 2.5,
-            boundaryMargin: const EdgeInsets.all(80),
-            child: SizedBox(
-              width: mapWidth,
-              height: mapHeight,
-              child: Stack(clipBehavior: Clip.none, children: [
-                Positioned.fill(
-                  child: Image.asset(
-                    'assets/images/map.jpg',
-                    fit: BoxFit.fill,
-                    semanticLabel: "Orol xaritasi: o'z qal'angiz, Alining minorasi va Madinaning qal'asi",
-                  ),
-                ),
-                // Tap areas + labels for rivals that have a castle on the map.
-                for (final entry in _castles.entries)
-                  if (g.rivals.any((r) => r.id == entry.key))
-                    _CastleMarker(
-                      at: place(entry.value),
-                      rival: g.rivals.firstWhere((r) => r.id == entry.key),
-                      selected: entry.key == _selected,
-                      onTap: () => setState(() => _selected = entry.key),
+          GestureDetector(
+            onTap: () => setState(() => _showIslandCard = false),
+            child: InteractiveViewer(
+              transformationController: _view,
+              constrained: false,
+              minScale: 0.8,
+              maxScale: 2.5,
+              boundaryMargin: const EdgeInsets.all(80),
+              child: SizedBox(
+                width: mapWidth,
+                height: mapHeight,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/map.jpg',
+                      fit: BoxFit.fill,
+                      semanticLabel: "Orol xaritasi: o'z qal'angiz, Alining minorasi va Madinaning qal'asi",
                     ),
-                Positioned(
-                  left: own.dx - 40,
-                  top: own.dy - 40,
-                  child: _Tag(text: 'Siz · Lv ${g.castleLevel}', color: QC.lime),
-                ),
-              ]),
+                  ),
+                  // Tap areas + labels for rivals that have a castle on the map.
+                  for (final entry in _castles.entries)
+                    if (validRivals.any((r) => r.id == entry.key))
+                      _CastleMarker(
+                        at: place(entry.value),
+                        rival: validRivals.firstWhere((r) => r.id == entry.key),
+                        selected: entry.key == _selected,
+                        onTap: () => setState(() {
+                          _selected = entry.key;
+                          _showIslandCard = true;
+                        }),
+                      ),
+                  Positioned(
+                    left: own.dx - 40,
+                    top: own.dy - 40,
+                    child: _Tag(text: 'Siz · Lv ${g.castleLevel}', color: QC.lime),
+                  ),
+                ]),
+              ),
             ),
           ),
         ],
@@ -166,7 +182,7 @@ class _MapScreenState extends State<MapScreen> {
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   const Chip2('Siz', dot: Color(0xFFC8F05A), background: QC.navBg),
-                  for (final r in g.rivals) Chip2(r.name, dot: r.color, background: QC.navBg),
+                  for (final r in validRivals) Chip2(r.name, dot: r.color, background: QC.navBg),
                 ]),
               ],
             ]),
@@ -179,26 +195,40 @@ class _MapScreenState extends State<MapScreen> {
             left: 12,
             right: 12,
             bottom: 96 + MediaQuery.paddingOf(context).bottom,
-            child: rival == null
-                ? GlassCard(
-                    color: const Color(0xF0141414),
-                    radius: 32,
-                    padding: const EdgeInsets.all(20),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      HandNote('siz birinchilardansiz!', size: 26),
-                      const SizedBox(height: 8),
-                      Text(
-                        "Ligangizda hali boshqa o'yinchi yo'q. Do'stlaringizni chaqiring — ular kirishi bilan shu yerda paydo bo'ladi.",
-                        textAlign: TextAlign.center,
-                        style: body(14, color: QC.textSoft, height: 1.4),
-                      ),
-                    ]),
-                  )
-                : _RivalSheet(
+            child: _showIslandCard && rival != null
+                ? _RivalSheet(
                     rival: rival,
-                    rivals: g.rivals,
+                    rivals: validRivals,
                     myPower: g.power,
                     onSelect: (id) => setState(() => _selected = id),
+                    onClose: () => setState(() => _showIslandCard = false),
+                  )
+                : Center(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _showIslandCard = true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xF2141414),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: QC.lime, width: 1.5),
+                          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 4))],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.castle_rounded, color: QC.lime, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              rival != null ? "${rival.name} qal'asi (Hujum)" : "Qal'alar & Hujum",
+                              style: display(14, color: QC.text),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.keyboard_arrow_up_rounded, color: QC.lime, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
           ),
       ]);
@@ -326,12 +356,19 @@ class _Tag extends StatelessWidget {
 }
 
 class _RivalSheet extends StatelessWidget {
-  const _RivalSheet({required this.rival, required this.rivals, required this.myPower, required this.onSelect});
+  const _RivalSheet({
+    required this.rival,
+    required this.rivals,
+    required this.myPower,
+    required this.onSelect,
+    required this.onClose,
+  });
 
   final Rival rival;
   final List<Rival> rivals;
   final double myPower;
   final ValueChanged<String> onSelect;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -344,8 +381,23 @@ class _RivalSheet extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 40, offset: Offset(0, -10))],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 40, height: 4, decoration: BoxDecoration(color: QC.outline, borderRadius: BorderRadius.circular(999))),
-        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const SizedBox(width: 32),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: QC.outline, borderRadius: BorderRadius.circular(999))),
+            GestureDetector(
+              onTap: onClose,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(color: QC.surface2, shape: BoxShape.circle),
+                child: const Icon(Icons.close_rounded, size: 18, color: QC.textSoft),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
