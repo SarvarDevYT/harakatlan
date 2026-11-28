@@ -143,7 +143,14 @@ class Chip2 extends StatelessWidget {
             Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
             const SizedBox(width: 6),
           ],
-          Text(text, style: body(12.5, color: foreground, weight: FontWeight.w500)),
+          Flexible(
+            child: Text(
+              text,
+              style: body(12.5, color: foreground, weight: FontWeight.w500),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
           if (trailingIcon != null) ...[
             const SizedBox(width: 4),
             Icon(trailingIcon, size: 16, color: foreground),

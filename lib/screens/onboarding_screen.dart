@@ -1,9 +1,13 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../game/game_state.dart';
+import '../services/notification_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/region_selector_sheet.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -21,13 +25,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _start() {
+  void _onContinue() {
     final name = _name.text.trim();
     if (name.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ismingizni yozing (kamida 2 harf)')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ismingizni yozing (kamida 2 harf)')),
+      );
       return;
     }
-    runWithSpinner(context, () => context.read<GameState>().register(name));
+    _showPermissionsSheet(name);
+  }
+
+  void _showPermissionsSheet(String name) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _PermissionsBottomSheet(name: name),
+    );
   }
 
   @override
@@ -100,7 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     TextField(
                       controller: _name,
                       textInputAction: TextInputAction.go,
-                      onSubmitted: (_) => _start(),
+                      onSubmitted: (_) => _onContinue(),
                       style: body(16),
                       decoration: const InputDecoration(
                         labelText: 'Ismingiz',
@@ -108,7 +123,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    LimeButton(label: "Ro'yxatdan o'tish", onPressed: _start, glow: true),
+                    LimeButton(label: "Davom etish", onPressed: _onContinue, glow: true),
                   ],
                 ),
               ),
@@ -116,6 +131,232 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+class _PermissionsBottomSheet extends StatefulWidget {
+  const _PermissionsBottomSheet({required this.name});
+
+  final String name;
+
+  @override
+  State<_PermissionsBottomSheet> createState() => _PermissionsBottomSheetState();
+}
+
+class _PermissionsBottomSheetState extends State<_PermissionsBottomSheet> {
+  bool _loading = false;
+  String _status = '';
+
+  Future<void> _grantAllAndStart() async {
+    setState(() {
+      _loading = true;
+      _status = 'Joylashuv va hudud aniqlanmoqda...';
+    });
+
+    final g = context.read<GameState>();
+
+    // 1. GPS Location va Region auto-detection
+    try {
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+
+      if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 7),
+          ),
+        );
+        final closest = findClosestRegion(pos.latitude, pos.longitude);
+        await g.changeLeague(closest.name);
+      }
+    } catch (_) {}
+
+    // 2. Qadamlar va Harakat (Activity Recognition / Google Fit / Samsung Health)
+    if (mounted) {
+      setState(() => _status = 'Harakat sensori ruxsatlari sozlanmoqda...');
+    }
+    try {
+      await Permission.activityRecognition.request();
+    } catch (_) {}
+
+    // 3. Push bildirishnomalar
+    if (mounted) {
+      setState(() => _status = 'Bildirishnomalar sozlanmoqda...');
+    }
+    try {
+      await NotificationService.requestPermission();
+    } catch (_) {}
+
+    // 4. Ro'yxatdan o'tishni yakunlash
+    if (mounted) {
+      Navigator.of(context).pop();
+      await runWithSpinner(context, () => g.register(widget.name));
+    }
+  }
+
+  Future<void> _skipAndStart() async {
+    Navigator.of(context).pop();
+    await runWithSpinner(context, () => context.read<GameState>().register(widget.name));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: QC.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border(top: BorderSide(color: QC.glassBorder, width: 1.5)),
+      ),
+      padding: EdgeInsets.fromLTRB(22, 14, 22, 24 + MediaQuery.paddingOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 44,
+              height: 5,
+              decoration: BoxDecoration(color: QC.outline, borderRadius: BorderRadius.circular(99)),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(color: QC.lime, shape: BoxShape.circle),
+                child: const Icon(Icons.shield_rounded, color: QC.bg, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Xush kelibsiz, ${widget.name}!", style: display(20)),
+                    const SizedBox(height: 2),
+                    Text("O'yin uchun 3 ta muhim ruxsat zarur:", style: body(13, color: QC.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // 1. Joylashuv
+          _PermissionItem(
+            icon: Icons.location_on_rounded,
+            iconColor: QC.lime,
+            title: "GPS Joylashuv va Hudud",
+            description: "Xaritada yurgan ko'chalaringizni chizish va o'z viloyatingiz (Surxondaryo, Toshkent...) ligasini avtomatik aniqlash uchun.",
+          ),
+          const SizedBox(height: 12),
+
+          // 2. Qadamlar
+          _PermissionItem(
+            icon: Icons.directions_walk_rounded,
+            iconColor: QC.blue,
+            title: "Qadamlar va Harakat (Google Fit / Samsung)",
+            description: "Telefon qulflangan holatda ham kunlik qadamlaringizni to'xtovsiz hisoblab, qal'angizni mustahkamlash uchun.",
+          ),
+          const SizedBox(height: 12),
+
+          // 3. Bildirishnomalar
+          _PermissionItem(
+            icon: Icons.notifications_active_rounded,
+            iconColor: QC.orange,
+            title: "Hujum va Jang Bildirishnomalari",
+            description: "Qal'angiz dushman hujumiga uchraganda yoki kunlik duel boshlanganda ogohlantirish uchun.",
+          ),
+          const SizedBox(height: 22),
+
+          if (_status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: QC.lime),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(_status, style: body(12, color: QC.lime)),
+                ],
+              ),
+            ),
+
+          LimeButton(
+            label: _loading ? "Sozlanmoqda..." : "Barcha ruxsatlarni berish",
+            icon: Icons.check_circle_rounded,
+            onPressed: _loading ? null : _grantAllAndStart,
+            glow: true,
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              onPressed: _loading ? null : _skipAndStart,
+              child: Text("Keyinroq sozlash", style: body(13, color: QC.muted)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionItem extends StatelessWidget {
+  const _PermissionItem({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: QC.surface2.withAlpha(150),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: QC.glassBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconColor.withAlpha(35),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: display(14, weight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(description, style: body(12, color: QC.textSoft)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

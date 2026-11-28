@@ -128,14 +128,18 @@ class _MapScreenState extends State<MapScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text('Xarita', style: display(30))),
-                GestureDetector(
-                  onTap: () => showRegionSelector(context),
-                  child: Chip2(
-                    g.league,
-                    dot: QC.lime,
-                    background: QC.surface,
-                    trailingIcon: Icons.keyboard_arrow_down_rounded,
+                Text('Xarita', style: display(30)),
+                const Spacer(),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 190),
+                  child: GestureDetector(
+                    onTap: () => showRegionSelector(context),
+                    child: Chip2(
+                      g.league,
+                      dot: QC.lime,
+                      background: QC.surface,
+                      trailingIcon: Icons.keyboard_arrow_down_rounded,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

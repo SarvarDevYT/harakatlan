@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,7 @@ import 'screens/profile_screen.dart';
 import 'screens/territory_screen.dart';
 import 'services/notification_service.dart';
 import 'theme.dart';
+import 'widgets/region_selector_sheet.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -86,6 +88,23 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _steps.start();
+    _autoDetectRegionIfDefault();
+  }
+
+  Future<void> _autoDetectRegionIfDefault() async {
+    try {
+      final g = context.read<GameState>();
+      final perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
+        final pos = await Geolocator.getLastKnownPosition();
+        if (pos != null) {
+          final closest = findClosestRegion(pos.latitude, pos.longitude);
+          if (g.league == 'Toshkent shahri' && closest.name != 'Toshkent shahri') {
+            await g.changeLeague(closest.name);
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   @override

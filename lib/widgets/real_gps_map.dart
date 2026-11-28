@@ -12,6 +12,7 @@ import '../game/models.dart';
 import '../screens/attack_result_screen.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'region_selector_sheet.dart';
 
 /// Regional coordinate centers in Uzbekistan
 const Map<String, LatLng> regionCoordinates = {
@@ -45,6 +46,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   final List<LatLng> _walkTrack = [];
   String _selectedTerritory = 'own'; // 'own', 'ali', 'madina', 'clan'
   bool _trackingActive = true;
+  bool _hasRealGps = false;
 
   late final AnimationController _pulseAnim =
       AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
@@ -72,9 +74,19 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
       if (pos != null && mounted) {
         setState(() {
           _currentPosition = LatLng(pos.latitude, pos.longitude);
-          _generateMockTrackIfNeeded(_currentPosition!);
+          _hasRealGps = true;
+          _walkTrack.clear();
+          _walkTrack.add(_currentPosition!);
         });
+
+        // Agar foydalanuvchi default Toshkentda bo'lsa va real GPS boshqa viloyatda bo'lsa (masalan Termiz, Samarqand), avtomatik liganini moslash
+        final g = context.read<GameState>();
+        final closest = findClosestRegion(pos.latitude, pos.longitude);
+        if (g.league == 'Toshkent shahri' && closest.name != 'Toshkent shahri') {
+          g.changeLeague(closest.name);
+        }
       }
+
       _posSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -82,16 +94,37 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         ),
       ).listen((p) {
         if (!mounted) return;
+        final newPos = LatLng(p.latitude, p.longitude);
         setState(() {
-          _currentPosition = LatLng(p.latitude, p.longitude);
-          _walkTrack.add(_currentPosition!);
+          _currentPosition = newPos;
+          if (!_hasRealGps) {
+            _hasRealGps = true;
+            _walkTrack.clear();
+            _walkTrack.add(newPos);
+
+            final g = context.read<GameState>();
+            final closest = findClosestRegion(p.latitude, p.longitude);
+            if (g.league == 'Toshkent shahri' && closest.name != 'Toshkent shahri') {
+              g.changeLeague(closest.name);
+            }
+          } else if (_trackingActive) {
+            if (_walkTrack.isNotEmpty) {
+              final dist = const Distance().as(LengthUnit.Meter, _walkTrack.last, newPos);
+              // Agar 500 metrdan ortiq sakrash bo'lsa (mock yoki teleport), tozalash
+              if (dist > 500) {
+                _walkTrack.clear();
+              }
+            }
+            _walkTrack.add(newPos);
+          }
         });
       });
     } catch (_) {}
   }
 
   void _generateMockTrackIfNeeded(LatLng center) {
-    if (_walkTrack.isNotEmpty) return;
+    // Agar real GPS mavjud bo'lsa yoki trek bo'sh bo'lmasa, mock trek yaratilmaydi
+    if (_hasRealGps || _walkTrack.isNotEmpty) return;
     // Initial walk polygon representing recently conquered real area
     const offset = 0.003;
     _walkTrack.addAll([
@@ -166,6 +199,12 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
             initialZoom: 14.8,
             minZoom: 10,
             maxZoom: 18.5,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.pinchZoom |
+                  InteractiveFlag.drag |
+                  InteractiveFlag.doubleTapZoom |
+                  InteractiveFlag.scrollWheelZoom,
+            ),
           ),
           children: [
             // CARTO Dark Matter Retina tiles when CARTO_API_KEY is supplied via --dart-define;
@@ -402,12 +441,26 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
           ],
         ),
 
-        // Floating Action Buttons (GPS Recenter, Track Toggle)
+        // Floating Action Buttons (Compass, GPS Recenter, Track Toggle)
         Positioned(
           right: 18,
           top: 155,
           child: Column(
             children: [
+              RoundIconButton(
+                icon: Icons.explore_rounded,
+                tooltip: "Shimolga to'g'rilash (0°)",
+                onPressed: () {
+                  _mapController.rotate(0);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      duration: Duration(seconds: 1),
+                      content: Text("Xarita shimolga to'g'rilandi"),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
               RoundIconButton(
                 icon: Icons.my_location_rounded,
                 tooltip: 'Meni topish',
