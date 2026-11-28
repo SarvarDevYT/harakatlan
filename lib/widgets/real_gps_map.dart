@@ -48,6 +48,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   bool _trackingActive = true;
   bool _hasRealGps = false;
   bool _showCard = false;
+  int _mapTileStyle = 1; // 0: CARTO Dark, 1: Google Maps Normal, 2: Google Maps Satellite
 
   late final AnimationController _pulseAnim =
       AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
@@ -208,19 +209,30 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
             ),
           ),
           children: [
-            // CARTO Dark Matter Retina tiles when CARTO_API_KEY is supplied via --dart-define;
-            // falls back to dark-inverted OpenStreetMap tiles so clones without a key still render cleanly.
-            if (kCartoApiKey.isNotEmpty)
+            // Tanlangan xarita qatlami: Google Maps / Google Satellite / CARTO Dark
+            if (_mapTileStyle == 1)
+              TileLayer(
+                urlTemplate: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                userAgentPackageName: 'uz.harakatlan.app',
+                retinaMode: RetinaMode.isHighDensity(context),
+              )
+            else if (_mapTileStyle == 2)
+              TileLayer(
+                urlTemplate: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                userAgentPackageName: 'uz.harakatlan.app',
+                retinaMode: RetinaMode.isHighDensity(context),
+              )
+            else if (kCartoApiKey.isNotEmpty)
               TileLayer(
                 urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=$kCartoApiKey',
                 subdomains: const ['a', 'b', 'c', 'd'],
-                userAgentPackageName: 'uz.qadamqala.qadam_qala',
+                userAgentPackageName: 'uz.harakatlan.app',
                 retinaMode: RetinaMode.isHighDensity(context),
               )
             else
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'uz.qadamqala.qadam_qala',
+                userAgentPackageName: 'uz.harakatlan.app',
                 tileBuilder: (context, tileWidget, tile) => ColorFiltered(
                   colorFilter: const ColorFilter.matrix([
                     -0.7, 0, 0, 0, 178,
@@ -266,10 +278,15 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
               ],
             ),
 
-            // Walk Path (Real-time Walked Route GPS Track)
+            // Walk Path (Real-time Walked Route GPS Track with Neon Glow)
             if (_walkTrack.isNotEmpty)
               PolylineLayer(
                 polylines: [
+                  Polyline(
+                    points: _walkTrack,
+                    color: QC.lime.withAlpha(80),
+                    strokeWidth: 9.0,
+                  ),
                   Polyline(
                     points: _walkTrack,
                     color: QC.lime,
@@ -460,6 +477,29 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
           top: 155,
           child: Column(
             children: [
+              RoundIconButton(
+                icon: _mapTileStyle == 1
+                    ? Icons.map_rounded
+                    : _mapTileStyle == 2
+                        ? Icons.satellite_alt_rounded
+                        : Icons.dark_mode_rounded,
+                tooltip: "Xarita qatlami (Google / Sun'iy yo'ldosh / Tungi)",
+                onPressed: () {
+                  setState(() => _mapTileStyle = (_mapTileStyle + 1) % 3);
+                  final name = _mapTileStyle == 1
+                      ? "Google Maps (Aniq ko'chalar)"
+                      : _mapTileStyle == 2
+                          ? "Google Sun'iy yo'ldosh (Satellite)"
+                          : "Tungi Dark xarita (CARTO)";
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 1),
+                      content: Text("Xarita turi: $name"),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
               RoundIconButton(
                 icon: Icons.explore_rounded,
                 tooltip: "Shimolga to'g'rilash (0°)",
