@@ -48,41 +48,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final isKeyboard = bottomInset > 50;
+
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Stack(children: [
         const ContourBackground(),
-        Positioned(
-          top: size.height * 0.08,
+
+        // Hero castle image - slides up and dims to subtle background when keyboard is active
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          top: isKeyboard ? -size.height * 0.12 : size.height * 0.08,
           left: 0,
           right: 0,
-          child: Bob(
-            ms: 2600,
-            child: ShaderMask(
-              shaderCallback: (r) => const RadialGradient(
-                colors: [Colors.black, Colors.transparent],
-                stops: [0.6, 0.75],
-              ).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: Image.asset('assets/images/hero.jpg', height: size.width * 1.02, fit: BoxFit.cover),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 250),
+            opacity: isKeyboard ? 0.14 : 1.0,
+            child: Bob(
+              ms: 2600,
+              child: ShaderMask(
+                shaderCallback: (r) => const RadialGradient(
+                  colors: [Colors.black, Colors.transparent],
+                  stops: [0.6, 0.75],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset('assets/images/hero.jpg', height: size.width * 1.02, fit: BoxFit.cover),
+              ),
             ),
           ),
         ),
-        Positioned(
-          top: size.height * 0.46,
+
+        // Yellow ribbons - completely hidden when keyboard is open so they NEVER block the input field!
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          top: isKeyboard ? -120 : size.height * 0.46,
           left: -60,
           right: -60,
-          child: const SizedBox(
-            height: 60,
-            child: Stack(alignment: Alignment.center, children: [
-              Ribbon(text: 'HAR QADAM HISOBLANADI', angle: 0.09, color: QC.text),
-              Ribbon(text: 'YUR / QUR / BOSIB OL', angle: -0.1),
-            ]),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: isKeyboard ? 0.0 : 1.0,
+            child: const SizedBox(
+              height: 60,
+              child: Stack(alignment: Alignment.center, children: [
+                Ribbon(text: 'HAR QADAM HISOBLANADI', angle: 0.09, color: QC.text),
+                Ribbon(text: 'YUR / QUR / BOSIB OL', angle: -0.1),
+              ]),
+            ),
           ),
         ),
+
         SafeArea(
           child: LayoutBuilder(
             builder: (context, c) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: c.maxHeight - 32),
@@ -97,33 +118,63 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(width: 10),
                       Text("HARAKATLAN", style: display(18, letterSpacing: 1.2)),
                     ]),
-                    SizedBox(height: size.height * 0.42),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: HandNote("kechqurun qal'ang tayyor!", size: 26),
+
+                    // Dynamic spacer: smoothly collapses when typing so the input is never pushed off-screen
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      height: isKeyboard ? 18 : size.height * 0.40,
                     ),
-                    Text('YUR.', style: display(76, height: 0.9, letterSpacing: -3)),
-                    Text('QUR.',
-                        style: display(76, height: 0.9, letterSpacing: -3).copyWith(
-                          foreground: Paint()
-                            ..style = PaintingStyle.stroke
-                            ..strokeWidth = 2
-                            ..color = QC.lime,
-                        )),
-                    Text('BOSIB OL.', style: display(56, color: QC.lime, height: 0.95, letterSpacing: -2)),
-                    const SizedBox(height: 22),
+
+                    if (!isKeyboard) ...[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: HandNote("kechqurun qal'ang tayyor!", size: 26),
+                      ),
+                      Text('YUR.', style: display(76, height: 0.9, letterSpacing: -3)),
+                      Text('QUR.',
+                          style: display(76, height: 0.9, letterSpacing: -3).copyWith(
+                            foreground: Paint()
+                              ..style = PaintingStyle.stroke
+                              ..strokeWidth = 2
+                              ..color = QC.lime,
+                          )),
+                      Text('BOSIB OL.', style: display(56, color: QC.lime, height: 0.95, letterSpacing: -2)),
+                    ] else ...[
+                      const SizedBox(height: 8),
+                      Text("QAL'ANGIZNI TIKLANG", style: display(26, color: QC.lime, letterSpacing: -0.5)),
+                      const SizedBox(height: 4),
+                      Text("O'yindagi ismingizni kiriting:", style: body(15, color: QC.muted)),
+                    ],
+
+                    const SizedBox(height: 20),
+
+                    // Clean, focused input field with high contrast and clear styling
                     TextField(
                       controller: _name,
                       textInputAction: TextInputAction.go,
                       onSubmitted: (_) => _onContinue(),
-                      style: body(16),
-                      decoration: const InputDecoration(
+                      style: body(17),
+                      decoration: InputDecoration(
                         labelText: 'Ismingiz',
                         hintText: 'Masalan, Jasur',
+                        prefixIcon: const Icon(Icons.person_outline_rounded, color: QC.lime),
+                        filled: true,
+                        fillColor: QC.surface2,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: QC.glassBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: QC.lime, width: 2),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     LimeButton(label: "Davom etish", onPressed: _onContinue, glow: true),
+                    if (isKeyboard) const SizedBox(height: 20),
                   ],
                 ),
               ),
