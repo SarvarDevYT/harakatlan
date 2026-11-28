@@ -156,7 +156,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     // Realistic neighboring zones in the city
     final aliCenter = LatLng(center.latitude + 0.0065, center.longitude + 0.0075);
     final madinaCenter = LatLng(center.latitude - 0.007, center.longitude - 0.008);
-    final clanWarCenter = LatLng(center.latitude + 0.004, center.longitude - 0.006);
 
     // Conquered Polygons
     final ownPolygon = [
@@ -178,13 +177,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
       LatLng(madinaCenter.latitude + 0.0030, madinaCenter.longitude - 0.0030),
       LatLng(madinaCenter.latitude + 0.0038, madinaCenter.longitude + 0.0030),
       LatLng(madinaCenter.latitude - 0.0025, madinaCenter.longitude + 0.0035),
-    ];
-
-    final clanWarPolygon = [
-      LatLng(clanWarCenter.latitude - 0.0040, clanWarCenter.longitude - 0.0040),
-      LatLng(clanWarCenter.latitude + 0.0038, clanWarCenter.longitude - 0.0042),
-      LatLng(clanWarCenter.latitude + 0.0045, clanWarCenter.longitude + 0.0038),
-      LatLng(clanWarCenter.latitude - 0.0035, clanWarCenter.longitude + 0.0045),
     ];
 
     final Rival selectedRival = g.rivals.firstWhere(
@@ -267,13 +259,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   color: QC.orange.withAlpha(50),
                   borderColor: QC.orange,
                   borderStrokeWidth: 2.5,
-                ),
-                // 4. Klanlar urushi sektori (Qizil/Platina)
-                Polygon(
-                  points: clanWarPolygon,
-                  color: const Color(0xFF7FE3D6).withAlpha(40),
-                  borderColor: const Color(0xFF7FE3D6),
-                  borderStrokeWidth: 2.0,
                 ),
               ],
             ),
@@ -424,43 +409,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                             border: Border.all(color: QC.orange),
                           ),
                           child: Text('Madina · Lv 5', style: body(10, color: QC.orange, weight: FontWeight.w700)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Klan Maydoni
-                Marker(
-                  point: clanWarCenter,
-                  width: 90,
-                  height: 80,
-                  child: GestureDetector(
-                    onTap: () => setState(() {
-                      _selectedTerritory = 'clan';
-                      _showCard = true;
-                    }),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF7FE3D6),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: QC.bg, width: 3),
-                          ),
-                          child: const Icon(Icons.groups_rounded, color: QC.bg, size: 22),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: QC.bg,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFF7FE3D6)),
-                          ),
-                          child: Text('Klan jangi', style: body(10, color: const Color(0xFF7FE3D6), weight: FontWeight.w700)),
                         ),
                       ],
                     ),
