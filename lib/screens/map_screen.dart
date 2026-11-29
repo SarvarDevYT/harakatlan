@@ -15,8 +15,9 @@ class MapScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
 
-    return Stack(
-      children: [
+    return SizedBox.expand(
+      child: Stack(
+        children: [
         // Real Google Maps GPS xaritasi
         const Positioned.fill(child: RealGpsMapWidget()),
 
@@ -62,6 +63,7 @@ class MapScreen extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }
