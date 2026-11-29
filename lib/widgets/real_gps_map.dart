@@ -33,7 +33,9 @@ const Map<String, LatLng> regionCoordinates = {
 };
 
 class RealGpsMapWidget extends StatefulWidget {
-  const RealGpsMapWidget({super.key});
+  const RealGpsMapWidget({super.key, this.isCompact = false});
+
+  final bool isCompact;
 
   @override
   State<RealGpsMapWidget> createState() => _RealGpsMapWidgetState();
@@ -44,9 +46,12 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   LatLng? _currentPosition;
   StreamSubscription<Position>? _posSub;
   final List<LatLng> _walkTrack = [];
+  final List<List<LatLng>> _capturedAreas = [];
   String _selectedTerritory = 'own'; // 'own', 'ali', 'madina', 'clan'
-  bool _trackingActive = true;
+  bool _capturing = false;
+  double _sessionMeters = 0;
   bool _hasRealGps = false;
+  bool _didMoveToRealGps = false;
   bool _showCard = false;
   int _mapTileStyle = 1; // 0: CARTO Dark, 1: Google Maps Normal, 2: Google Maps Satellite
 
@@ -66,62 +71,130 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     super.dispose();
   }
 
-  Future<void> _initLocation() async {
-    try {
-      final perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        await Geolocator.requestPermission();
-      }
-      final pos = await Geolocator.getLastKnownPosition();
-      if (pos != null && mounted) {
-        setState(() {
-          _currentPosition = LatLng(pos.latitude, pos.longitude);
-          _hasRealGps = true;
-          _walkTrack.clear();
-          _walkTrack.add(_currentPosition!);
-        });
+  void _applyRealPosition(LatLng newPos, {bool moveCamera = false}) {
+    if (!mounted) return;
+    setState(() {
+      _currentPosition = newPos;
+      if (!_hasRealGps) {
+        _hasRealGps = true;
+        _walkTrack.clear();
 
-        // Agar foydalanuvchi default Toshkentda bo'lsa va real GPS boshqa viloyatda bo'lsa (masalan Termiz, Samarqand), avtomatik liganini moslash
         final g = context.read<GameState>();
-        final closest = findClosestRegion(pos.latitude, pos.longitude);
+        final closest = findClosestRegion(newPos.latitude, newPos.longitude);
         if (g.league == 'Toshkent shahri' && closest.name != 'Toshkent shahri') {
           g.changeLeague(closest.name);
         }
+      } else if (_capturing) {
+        if (_walkTrack.isNotEmpty) {
+          final dist = const Distance().as(LengthUnit.Meter, _walkTrack.last, newPos);
+          if (dist > 500) {
+            _walkTrack.clear();
+          } else if (dist >= 4) {
+            _sessionMeters += dist;
+            _walkTrack.add(newPos);
+          }
+        } else {
+          _walkTrack.add(newPos);
+        }
       }
+    });
+
+    if (moveCamera && !_didMoveToRealGps) {
+      _didMoveToRealGps = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          _mapController.move(newPos, 15.6);
+        } catch (_) {}
+      });
+    }
+  }
+
+  Future<void> _initLocation() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) {
+        _applyRealPosition(LatLng(last.latitude, last.longitude), moveCamera: true);
+      }
+
+      // Jonli aniq GPS koordinatani olish va xaritani o'sha joyga ko'chirish
+      try {
+        final current = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+        _didMoveToRealGps = false; // aniq GPS kelganda kamerani markazlashtirish
+        _applyRealPosition(LatLng(current.latitude, current.longitude), moveCamera: true);
+      } catch (_) {}
 
       _posSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
+          distanceFilter: 5,
         ),
       ).listen((p) {
-        if (!mounted) return;
-        final newPos = LatLng(p.latitude, p.longitude);
-        setState(() {
-          _currentPosition = newPos;
-          if (!_hasRealGps) {
-            _hasRealGps = true;
-            _walkTrack.clear();
-            _walkTrack.add(newPos);
-
-            final g = context.read<GameState>();
-            final closest = findClosestRegion(p.latitude, p.longitude);
-            if (g.league == 'Toshkent shahri' && closest.name != 'Toshkent shahri') {
-              g.changeLeague(closest.name);
-            }
-          } else if (_trackingActive) {
-            if (_walkTrack.isNotEmpty) {
-              final dist = const Distance().as(LengthUnit.Meter, _walkTrack.last, newPos);
-              // Agar 500 metrdan ortiq sakrash bo'lsa (mock yoki teleport), tozalash
-              if (dist > 500) {
-                _walkTrack.clear();
-              }
-            }
-            _walkTrack.add(newPos);
-          }
-        });
+        _applyRealPosition(LatLng(p.latitude, p.longitude), moveCamera: !_didMoveToRealGps);
       });
     } catch (_) {}
+  }
+
+  void _startCapture() {
+    setState(() {
+      _capturing = true;
+      _showCard = false;
+      _sessionMeters = 0;
+      _walkTrack.clear();
+      if (_currentPosition != null) {
+        _walkTrack.add(_currentPosition!);
+      }
+    });
+    if (_currentPosition != null) {
+      _recenter(_currentPosition!);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        duration: Duration(seconds: 2),
+        content: Text("Hudud egallash boshlandi! Ko'chalar bo'ylab yuring."),
+      ),
+    );
+  }
+
+  void _stopCapture(GameState g) {
+    final meters = _sessionMeters;
+    final hasPolygon = _walkTrack.length >= 3 && meters >= 20;
+    setState(() {
+      _capturing = false;
+      if (hasPolygon) {
+        _capturedAreas.add(List<LatLng>.from(_walkTrack));
+      }
+    });
+    if (meters >= 10) {
+      g.addDistance(meters / 1000.0);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            hasPolygon
+                ? "Tabriklaymiz! Hudud egallandi (+${(meters / 1000).toStringAsFixed(2)} km)"
+                : "Yurish yakunlandi (+${meters.round()} m)",
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text("Hudud egallash to'xtatildi"),
+        ),
+      );
+    }
   }
 
   void _generateMockTrackIfNeeded(LatLng center) {
@@ -230,6 +303,14 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
             // Captured Territories on Real Streets
             PolygonLayer(
               polygons: [
+                // 0. Foydalanuvchi yurib chizgan hududlar
+                for (final area in _capturedAreas)
+                  Polygon(
+                    points: area,
+                    color: QC.lime.withAlpha(65),
+                    borderColor: QC.lime,
+                    borderStrokeWidth: 3.0,
+                  ),
                 // 1. O'z hududingiz (Neon Yashil) - faqat 0 dan katta bo'lganda ko'rsatiladi
                 if (g.totalTiles > 0)
                   Polygon(
@@ -412,130 +493,129 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         ),
         ),
 
-        // Floating Action Buttons (Compass, GPS Recenter, Track Toggle)
-        Positioned(
-          right: 18,
-          top: 155,
-          child: Column(
-            children: [
-              RoundIconButton(
-                icon: _mapTileStyle == 1
-                    ? Icons.map_rounded
-                    : _mapTileStyle == 2
-                        ? Icons.satellite_alt_rounded
-                        : Icons.dark_mode_rounded,
-                tooltip: "Xarita qatlami (Google / Sun'iy yo'ldosh / Tungi)",
-                onPressed: () {
-                  setState(() => _mapTileStyle = (_mapTileStyle + 1) % 3);
-                  final name = _mapTileStyle == 1
-                      ? "Google Maps (Aniq ko'chalar)"
+        // Floating Action Buttons (faqat to'liq xarita rejimida)
+        if (!widget.isCompact) ...[
+          Positioned(
+            right: 18,
+            top: 120,
+            child: Column(
+              children: [
+                RoundIconButton(
+                  icon: _mapTileStyle == 1
+                      ? Icons.map_rounded
                       : _mapTileStyle == 2
-                          ? "Google Sun'iy yo'ldosh (Satellite)"
-                          : "Tungi Dark xarita (CARTO)";
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 1),
-                      content: Text("Xarita turi: $name"),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              RoundIconButton(
-                icon: Icons.explore_rounded,
-                tooltip: "Shimolga to'g'rilash (0°)",
-                onPressed: () {
-                  _mapController.rotate(0);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      duration: Duration(seconds: 1),
-                      content: Text("Xarita shimolga to'g'rilandi"),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              RoundIconButton(
-                icon: Icons.my_location_rounded,
-                tooltip: 'Meni topish',
-                onPressed: () => _recenter(center),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _trackingActive ? QC.lime : QC.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: QC.glassBorder),
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.directions_walk_rounded,
-                    color: _trackingActive ? QC.bg : QC.text,
-                    size: 24,
-                  ),
-                  tooltip: "Yurish yo'lini yozish",
+                          ? Icons.satellite_alt_rounded
+                          : Icons.dark_mode_rounded,
+                  tooltip: "Xarita qatlami (Google / Sun'iy yo'ldosh / Tungi)",
                   onPressed: () {
-                    setState(() => _trackingActive = !_trackingActive);
+                    setState(() => _mapTileStyle = (_mapTileStyle + 1) % 3);
+                    final name = _mapTileStyle == 1
+                        ? "Google Maps (Aniq ko'chalar)"
+                        : _mapTileStyle == 2
+                            ? "Google Sun'iy yo'ldosh (Satellite)"
+                            : "Tungi Dark xarita (CARTO)";
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(_trackingActive ? "GPS yo'li yozilmoqda!" : "GPS yozish to'xtatildi"),
+                        duration: const Duration(seconds: 1),
+                        content: Text("Xarita turi: $name"),
                       ),
                     );
                   },
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                RoundIconButton(
+                  icon: Icons.explore_rounded,
+                  tooltip: "Shimolga to'g'rilash (0°)",
+                  onPressed: () {
+                    _mapController.rotate(0);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        duration: Duration(seconds: 1),
+                        content: Text("Xarita shimolga to'g'rilandi"),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                RoundIconButton(
+                  icon: Icons.my_location_rounded,
+                  tooltip: 'Meni topish',
+                  onPressed: () => _recenter(center),
+                ),
+              ],
+            ),
           ),
-        ),
 
-        // Bottom Selected Territory Info Card (Collapsible)
-        Positioned(
-          left: 14,
-          right: 14,
-          bottom: 96 + MediaQuery.paddingOf(context).bottom,
-          child: !_showCard
-              ? Center(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _showCard = true),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xF2141414),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: QC.lime, width: 1.5),
-                        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 4))],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _selectedTerritory == 'own'
-                                ? Icons.castle_rounded
-                                : _selectedTerritory == 'clan'
-                                    ? Icons.groups_rounded
-                                    : Icons.fort_rounded,
-                            color: QC.lime,
-                            size: 18,
+          // Bottom Controls: Hudud egallashni boshlash / to'xtatish va hudud kartasi
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 96 + MediaQuery.paddingOf(context).bottom,
+            child: _capturing
+                ? GlassCard(
+                    color: const Color(0xF5141414),
+                    radius: 999,
+                    padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
+                    borderColor: QC.lime,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF5A4E),
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _selectedTerritory == 'own'
-                                ? "Sizning shahar hududingiz"
-                                : _selectedTerritory == 'clan'
-                                    ? "Markaziy klan sektori"
-                                    : "${selectedRival.name} qal'asi",
-                            style: display(14, color: QC.text),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("Hudud egallanmoqda", style: display(14, color: QC.lime)),
+                              Text(
+                                "${_sessionMeters.round()} m · ${_walkTrack.length} nuqta",
+                                style: body(12, color: QC.textSoft),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.keyboard_arrow_up_rounded, color: QC.lime, size: 20),
-                        ],
-                      ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => _stopCapture(g),
+                          icon: const Icon(Icons.stop_rounded, size: 18),
+                          label: const Text("To'xtatish"),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFF5A4E),
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                )
-              : _selectedTerritory == 'own'
+                  )
+                : !_showCard
+                    ? Row(
+                        children: [
+                          Expanded(
+                            child: LimeButton(
+                              label: "Hudud egallashni boshlash",
+                              icon: Icons.play_arrow_rounded,
+                              height: 54,
+                              glow: true,
+                              onPressed: _startCapture,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          RoundIconButton(
+                            icon: Icons.castle_rounded,
+                            tooltip: "Hudud ma'lumoti",
+                            onPressed: () => setState(() => _showCard = true),
+                          ),
+                        ],
+                      )
+                    : _selectedTerritory == 'own'
                   ? GlassCard(
                       color: const Color(0xF2141414),
                       radius: 28,
@@ -710,6 +790,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                           ),
                         ),
         ),
+        ],
       ],
     );
   }

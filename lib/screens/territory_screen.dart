@@ -40,7 +40,7 @@ class TerritoryScreen extends StatelessWidget {
                   border: Border.all(color: QC.glassBorder),
                   borderRadius: BorderRadius.circular(28),
                 ),
-                child: const RealGpsMapWidget(),
+                child: const RealGpsMapWidget(isCompact: true),
               ),
             ),
           ),
