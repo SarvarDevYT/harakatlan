@@ -361,3 +361,53 @@ class DailyBattle {
         won: j['won'] as bool? ?? false,
       );
 }
+
+/// Real GPS xaritadagi o'yinchi egallab olgan hudud (Firestore'dan keladi)
+class MapTerritory {
+  MapTerritory({
+    required this.id,
+    required this.uid,
+    required this.name,
+    required this.castleLevel,
+    required this.points,
+    required this.areaKm2,
+    required this.centerLat,
+    required this.centerLng,
+    required this.isMine,
+    required this.color,
+  });
+
+  final String id;
+  final String uid;
+  final String name;
+  final int castleLevel;
+  final List<({double lat, double lng})> points;
+  final double areaKm2;
+  final double centerLat;
+  final double centerLng;
+  final bool isMine;
+  final Color color;
+}
+
+/// Ochiq klanlar ro'yxati uchun qisqacha ma'lumot
+class PublicClanInfo {
+  PublicClanInfo({
+    required this.id,
+    required this.name,
+    required this.tag,
+    required this.level,
+    required this.score,
+    required this.memberCount,
+    required this.maxMembers,
+    required this.inviteCode,
+  });
+
+  final String id;
+  final String name;
+  final String tag;
+  final int level;
+  final double score;
+  final int memberCount;
+  final int maxMembers;
+  final String inviteCode;
+}

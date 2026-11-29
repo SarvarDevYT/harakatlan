@@ -47,7 +47,8 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   StreamSubscription<Position>? _posSub;
   final List<LatLng> _walkTrack = [];
   final List<List<LatLng>> _capturedAreas = [];
-  String _selectedTerritory = 'own'; // 'own', 'ali', 'madina', 'clan'
+  String _selectedTerritory = 'own'; // 'own', 'player', 'clan'
+  MapTerritory? _selectedMapTerritory;
   bool _capturing = false;
   double _sessionMeters = 0;
   bool _hasRealGps = false;
@@ -62,6 +63,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   void initState() {
     super.initState();
     _initLocation();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<GameState>().refreshMapTerritories();
+    });
   }
 
   @override
@@ -178,6 +182,13 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     });
     if (meters >= 10) {
       g.addDistance(meters / 1000.0);
+      if (hasPolygon) {
+        final areaKm2 = (meters / 1000.0) * 0.15;
+        g.saveTerritory(
+          _walkTrack.map((p) => (lat: p.latitude, lng: p.longitude)).toList(),
+          areaKm2,
+        );
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -285,7 +296,16 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
             // Captured Territories on Real Streets
             PolygonLayer(
               polygons: [
-                // 0. Foydalanuvchi yurib chizgan hududlar
+                // 0. Serverdagi barcha real foydalanuvchilar egallagan hududlar
+                for (final t in g.mapTerritories)
+                  if (t.points.length >= 3)
+                    Polygon(
+                      points: t.points.map((p) => LatLng(p.lat, p.lng)).toList(),
+                      color: t.color.withAlpha(55),
+                      borderColor: t.color,
+                      borderStrokeWidth: t.isMine ? 3.0 : 2.4,
+                    ),
+                // 1. Joriy sessiyada chizilgan mahalliy hududlar
                 for (final area in _capturedAreas)
                   Polygon(
                     points: area,
@@ -293,8 +313,8 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                     borderColor: QC.lime,
                     borderStrokeWidth: 3.0,
                   ),
-                // 1. O'z hududingiz (Neon Yashil) - faqat 0 dan katta bo'lganda ko'rsatiladi
-                if (g.totalTiles > 0)
+                // 2. O'z hududingiz (Neon Yashil) - faqat 0 dan katta bo'lganda ko'rsatiladi
+                if (g.totalTiles > 0 && g.mapTerritories.where((t) => t.isMine).isEmpty)
                   Polygon(
                     points: ownPolygon,
                     color: QC.lime.withAlpha(50),
@@ -379,6 +399,51 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                     ),
                   ),
                 ),
+
+                // Boshqa real foydalanuvchilarning qal'alari va hududlari
+                for (final t in g.mapTerritories)
+                  if (!t.isMine)
+                    Marker(
+                      point: LatLng(t.centerLat, t.centerLng),
+                      width: 100,
+                      height: 80,
+                      child: GestureDetector(
+                        onTap: () => setState(() {
+                          _selectedTerritory = 'player';
+                          _selectedMapTerritory = t;
+                          _showCard = true;
+                        }),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: t.color,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: QC.bg, width: 3),
+                                boxShadow: [BoxShadow(color: t.color, blurRadius: 8)],
+                              ),
+                              child: const Icon(Icons.fort_rounded, color: Colors.white, size: 20),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: QC.bg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: t.color),
+                              ),
+                              child: Text(
+                                '${t.name} · Lv ${t.castleLevel}',
+                                style: body(10, color: t.color, weight: FontWeight.w700),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
               ],
             ),
           ],
@@ -630,12 +695,14 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                                     width: 46,
                                     height: 46,
                                     decoration: BoxDecoration(
-                                      color: selectedRival.color,
+                                      color: _selectedMapTerritory?.color ?? selectedRival.color,
                                       shape: BoxShape.circle,
                                     ),
                                     child: Center(
                                       child: Text(
-                                        selectedRival.name.isNotEmpty ? selectedRival.name[0] : '?',
+                                        (_selectedMapTerritory?.name ?? selectedRival.name).isNotEmpty
+                                            ? (_selectedMapTerritory?.name ?? selectedRival.name)[0]
+                                            : '?',
                                         style: display(18, color: Colors.white),
                                       ),
                                     ),
@@ -645,9 +712,16 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text("${selectedRival.name}ning qal'asi · Lv ${selectedRival.castleLevel}", style: display(17)),
                                         Text(
-                                          "Siz ${g.power.toStringAsFixed(1)} km · U ${selectedRival.power.toStringAsFixed(1)} km",
+                                          _selectedMapTerritory != null
+                                              ? "${_selectedMapTerritory!.name} hududi · Lv ${_selectedMapTerritory!.castleLevel}"
+                                              : "${selectedRival.name}ning qal'asi · Lv ${selectedRival.castleLevel}",
+                                          style: display(17),
+                                        ),
+                                        Text(
+                                          _selectedMapTerritory != null
+                                              ? "Maydoni: ${_selectedMapTerritory!.areaKm2.toStringAsFixed(2)} km²"
+                                              : "Siz ${g.power.toStringAsFixed(1)} km · U ${selectedRival.power.toStringAsFixed(1)} km",
                                           style: body(13, color: QC.muted),
                                         ),
                                       ],
@@ -666,15 +740,21 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                               ),
                               const SizedBox(height: 14),
                               LimeButton(
-                                label: "${selectedRival.name} hududiga hujum",
+                                label: "${_selectedMapTerritory?.name ?? selectedRival.name} hududiga hujum",
                                 icon: Icons.bolt_rounded,
                                 onPressed: () async {
-                                  final err = g.attackBlockReason(selectedRival);
+                                  final targetRival = _selectedMapTerritory != null
+                                      ? g.rivals.firstWhere(
+                                          (r) => r.id == _selectedMapTerritory!.uid,
+                                          orElse: () => selectedRival,
+                                        )
+                                      : selectedRival;
+                                  final err = g.attackBlockReason(targetRival);
                                   if (err != null) {
                                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
                                     return;
                                   }
-                                  final res = await runWithSpinner(context, () => g.attack(selectedRival));
+                                  final res = await runWithSpinner(context, () => g.attack(targetRival));
                                   if (res == null || !context.mounted) return;
                                   Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => AttackResultScreen(result: res)),

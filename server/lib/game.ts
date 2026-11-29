@@ -682,6 +682,88 @@ export async function deleteAccount(uid: string) {
   return { ok: true };
 }
 
+/** Saves a user's walked/captured GPS polygon to Firestore so all players see it on the map. */
+export async function saveTerritory(uid: string, data: Data) {
+  const meSnap = await userRef(uid).get();
+  if (!meSnap.exists) throw new GameError("Profil topilmadi", 404);
+  const me = meSnap.data() as UserDoc;
+
+  const rawPoints = Array.isArray(data.points) ? data.points : [];
+  const points = rawPoints
+    .slice(0, 200)
+    .map((p: any) => ({ lat: Number(p?.lat), lng: Number(p?.lng) }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+
+  if (points.length < 3) {
+    throw new GameError("Hudud uchun kamida 3 ta nuqta kerak");
+  }
+
+  const centerLat = Number(data.centerLat) || points[0].lat;
+  const centerLng = Number(data.centerLng) || points[0].lng;
+  const areaKm2 = Math.max(0, Math.round((Number(data.areaKm2) || 0) * 1000) / 1000);
+
+  const docRef = await db().collection("territories").add({
+    uid,
+    name: me.name,
+    league: me.league,
+    castleLevel: me.castleLevel ?? 1,
+    castleSeed: me.castleSeed ?? 0,
+    points,
+    areaKm2,
+    centerLat,
+    centerLng,
+    createdAt: Timestamp.now(),
+  });
+
+  await userRef(uid).update({
+    lastLat: centerLat,
+    lastLng: centerLng,
+    lastActive: Timestamp.now(),
+  });
+
+  return { id: docRef.id, ok: true };
+}
+
+/** Returns recent real-player captured territories so everyone sees each other's land on Google Maps. */
+export async function getMapTerritories(uid: string) {
+  const snap = await db().collection("territories").orderBy("createdAt", "desc").limit(50).get();
+  const territories = snap.docs.map((d) => {
+    const t = d.data();
+    return {
+      id: d.id,
+      uid: String(t.uid ?? ""),
+      name: String(t.name ?? "O'yinchi"),
+      castleLevel: Number(t.castleLevel ?? 1),
+      castleSeed: Number(t.castleSeed ?? 0),
+      points: Array.isArray(t.points) ? t.points : [],
+      areaKm2: Number(t.areaKm2 ?? 0),
+      centerLat: Number(t.centerLat ?? 0),
+      centerLng: Number(t.centerLng ?? 0),
+      isMine: t.uid === uid,
+    };
+  });
+  return { territories };
+}
+
+/** Returns top active clans so players can browse and join public clans without needing an invite code. */
+export async function listClans() {
+  const snap = await db().collection("clans").orderBy("score", "desc").limit(20).get();
+  const clans = snap.docs.map((d) => {
+    const c = d.data() as ClanDoc;
+    return {
+      id: d.id,
+      name: c.name,
+      tag: c.tag,
+      level: c.level ?? 1,
+      score: Math.round((c.score ?? 0) * 10) / 10,
+      memberCount: (c.memberUids ?? []).length,
+      maxMembers: MAX_CLAN_MEMBERS,
+      inviteCode: c.inviteCode,
+    };
+  });
+  return { clans };
+}
+
 /** Weekly: pair clans of similar strength for a 7-day war. */
 export async function scheduleClanWars() {
   const clans = await db().collection("clans").orderBy("score", "desc").get();

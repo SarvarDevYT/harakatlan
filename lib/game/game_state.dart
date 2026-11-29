@@ -61,6 +61,7 @@ class GameState extends ChangeNotifier {
   Set<String> claimedRewards = {};
   String league = 'Toshkent shahri';
   List<Rival> rivals = [];
+  List<MapTerritory> mapTerritories = [];
   Clan? clan;
 
   // Army: every km trains soldiers who defend the castle.
@@ -620,6 +621,84 @@ class GameState extends ChangeNotifier {
     if (r == null) throw const RemoteError("Klanga qo'shilish uchun internet rejimi kerak");
     await r.call('joinClan', {'inviteCode': code});
     await refresh();
+  }
+
+  /// Ochiq klanlar ro'yxatini yuklash
+  Future<List<PublicClanInfo>> listClans() async {
+    final r = _remote;
+    if (r == null) return [];
+    try {
+      final res = await r.call('listClans');
+      final list = (res['clans'] as List? ?? []).cast<Map>();
+      return list
+          .map((c) => PublicClanInfo(
+                id: c['id'] as String? ?? '',
+                name: c['name'] as String? ?? '',
+                tag: c['tag'] as String? ?? '',
+                level: (c['level'] as num?)?.toInt() ?? 1,
+                score: (c['score'] as num?)?.toDouble() ?? 0,
+                memberCount: (c['memberCount'] as num?)?.toInt() ?? 1,
+                maxMembers: (c['maxMembers'] as num?)?.toInt() ?? 30,
+                inviteCode: c['inviteCode'] as String? ?? '',
+              ))
+          .toList();
+    } catch (e) {
+      debugPrint('listClans failed: $e');
+      return [];
+    }
+  }
+
+  /// Xaritadagi barcha real foydalanuvchilar hududlarini yuklash
+  Future<void> refreshMapTerritories() async {
+    final r = _remote;
+    if (r == null) return;
+    try {
+      final res = await r.call('getMapTerritories');
+      const palette = [Color(0xFF6E94E0), Color(0xFFF2B36B), Color(0xFF3E9A8A), Color(0xFFB07FE0), Color(0xFFE07F9A)];
+      final list = (res['territories'] as List? ?? []).cast<Map>();
+      mapTerritories = [
+        for (var i = 0; i < list.length; i++)
+          MapTerritory(
+            id: list[i]['id'] as String? ?? '$i',
+            uid: list[i]['uid'] as String? ?? '',
+            name: list[i]['name'] as String? ?? "O'yinchi",
+            castleLevel: (list[i]['castleLevel'] as num?)?.toInt() ?? 1,
+            points: ((list[i]['points'] as List?) ?? [])
+                .map((p) => (lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble()))
+                .toList(),
+            areaKm2: (list[i]['areaKm2'] as num?)?.toDouble() ?? 0,
+            centerLat: (list[i]['centerLat'] as num?)?.toDouble() ?? 0,
+            centerLng: (list[i]['centerLng'] as num?)?.toDouble() ?? 0,
+            isMine: list[i]['isMine'] as bool? ?? false,
+            color: (list[i]['isMine'] as bool? ?? false) ? const Color(0xFFD4FF3F) : palette[i % palette.length],
+          ),
+      ];
+      notifyListeners();
+    } catch (e) {
+      debugPrint('refreshMapTerritories failed: $e');
+    }
+  }
+
+  /// Yangi egallangan hududni serverga saqlash
+  Future<void> saveTerritory(List<({double lat, double lng})> points, double areaKm2) async {
+    if (points.length < 3) return;
+    final avgLat = points.map((p) => p.lat).reduce((a, b) => a + b) / points.length;
+    final avgLng = points.map((p) => p.lng).reduce((a, b) => a + b) / points.length;
+
+    final r = _remote;
+    if (r != null) {
+      try {
+        await r.call('saveTerritory', {
+          'points': points.map((p) => {'lat': p.lat, 'lng': p.lng}).toList(),
+          'areaKm2': areaKm2,
+          'centerLat': avgLat,
+          'centerLng': avgLng,
+        });
+        await refreshMapTerritories();
+      } catch (e) {
+        debugPrint('saveTerritory failed: $e');
+      }
+    }
   }
 
   /// Foydalanuvchilarni qidirish (online yoki offline)

@@ -22,6 +22,9 @@ const actions: Record<string, Handler> = {
   claimReward: game.claimReward,
   deleteAccount: (uid) => game.deleteAccount(uid),
   readInbox: (uid) => game.readInbox(uid),
+  saveTerritory: game.saveTerritory,
+  getMapTerritories: (uid) => game.getMapTerritories(uid),
+  listClans: () => game.listClans(),
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

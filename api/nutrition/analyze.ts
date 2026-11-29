@@ -1,1 +1,1 @@
-export { default } from "../server/api/nutrition/analyze";
+export { default } from "../../server/api/nutrition/analyze";

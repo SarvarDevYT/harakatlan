@@ -31,6 +31,24 @@ class _CreateClan extends StatefulWidget {
 class _CreateClanState extends State<_CreateClan> {
   final _name = TextEditingController();
   final _tag = TextEditingController();
+  List<PublicClanInfo> _publicClans = [];
+  bool _loadingClans = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClans();
+  }
+
+  Future<void> _loadClans() async {
+    final list = await context.read<GameState>().listClans();
+    if (mounted) {
+      setState(() {
+        _publicClans = list;
+        _loadingClans = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -125,6 +143,89 @@ class _CreateClanState extends State<_CreateClan> {
         if (context.watch<GameState>().online) ...[
           const SizedBox(height: 10),
           OutlinePill(label: "Kod bilan klanga qo'shilish", icon: Icons.vpn_key_rounded, color: QC.lime, onPressed: _join),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Text('Ochiq klanlar', style: display(18)),
+              const Spacer(),
+              if (!_loadingClans)
+                GestureDetector(
+                  onTap: () {
+                    setState(() => _loadingClans = true);
+                    _loadClans();
+                  },
+                  child: Text('Yangilash', style: body(13, color: QC.lime, weight: FontWeight.w600)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_loadingClans)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(color: QC.lime),
+              ),
+            )
+          else if (_publicClans.isEmpty)
+            GlassCard(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                "Hozircha ochiq klanlar yo'q. Birinchi bo'lib o'z klaningizni yarating!",
+                textAlign: TextAlign.center,
+                style: body(13, color: QC.muted),
+              ),
+            )
+          else
+            for (final c in _publicClans) ...[
+              GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: QC.lime.withAlpha(30),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: QC.lime.withAlpha(100)),
+                      ),
+                      child: Center(
+                        child: Text(c.tag, style: display(13, color: QC.lime)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name, style: display(15), overflow: TextOverflow.ellipsis),
+                          Text(
+                            "${c.memberCount}/${c.maxMembers} a'zo · ${c.score.toStringAsFixed(0)} km",
+                            style: body(12, color: QC.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: c.memberCount >= c.maxMembers
+                          ? null
+                          : () => runWithSpinner(
+                                context,
+                                () => context.read<GameState>().joinClan(c.inviteCode),
+                                success: "${c.name} klaniga qo'shildingiz!",
+                              ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: QC.lime,
+                        foregroundColor: QC.bg,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      ),
+                      child: const Text("Qo'shilish"),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
         ],
       ],
     );
