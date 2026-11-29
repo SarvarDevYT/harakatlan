@@ -216,30 +216,12 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     final center = _getCenter(g);
     _generateMockTrackIfNeeded(center);
 
-    // Realistic neighboring zones in the city
-    final aliCenter = LatLng(center.latitude + 0.0065, center.longitude + 0.0075);
-    final madinaCenter = LatLng(center.latitude - 0.007, center.longitude - 0.008);
-
     // Conquered Polygons
     final ownPolygon = [
       LatLng(center.latitude - 0.0035, center.longitude - 0.0035),
       LatLng(center.latitude + 0.0030, center.longitude - 0.0040),
       LatLng(center.latitude + 0.0045, center.longitude + 0.0025),
       LatLng(center.latitude - 0.0020, center.longitude + 0.0040),
-    ];
-
-    final aliPolygon = [
-      LatLng(aliCenter.latitude - 0.0030, aliCenter.longitude - 0.0030),
-      LatLng(aliCenter.latitude + 0.0025, aliCenter.longitude - 0.0035),
-      LatLng(aliCenter.latitude + 0.0035, aliCenter.longitude + 0.0025),
-      LatLng(aliCenter.latitude - 0.0020, aliCenter.longitude + 0.0035),
-    ];
-
-    final madinaPolygon = [
-      LatLng(madinaCenter.latitude - 0.0032, madinaCenter.longitude - 0.0032),
-      LatLng(madinaCenter.latitude + 0.0030, madinaCenter.longitude - 0.0030),
-      LatLng(madinaCenter.latitude + 0.0038, madinaCenter.longitude + 0.0030),
-      LatLng(madinaCenter.latitude - 0.0025, madinaCenter.longitude + 0.0035),
     ];
 
     final Rival selectedRival = g.rivals.firstWhere(
@@ -319,20 +301,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                     borderColor: QC.lime,
                     borderStrokeWidth: 2.8,
                   ),
-                // 2. Alining hududi (Moviy)
-                Polygon(
-                  points: aliPolygon,
-                  color: QC.blue.withAlpha(50),
-                  borderColor: QC.blue,
-                  borderStrokeWidth: 2.5,
-                ),
-                // 3. Madinaning hududi (Olovrang)
-                Polygon(
-                  points: madinaPolygon,
-                  color: QC.orange.withAlpha(50),
-                  borderColor: QC.orange,
-                  borderStrokeWidth: 2.5,
-                ),
               ],
             ),
 
@@ -411,82 +379,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                     ),
                   ),
                 ),
-
-                // Alining Minorasi
-                Marker(
-                  point: aliCenter,
-                  width: 80,
-                  height: 80,
-                  child: GestureDetector(
-                    onTap: () => setState(() {
-                      _selectedTerritory = 'ali';
-                      _showCard = true;
-                    }),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: QC.blue,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: QC.bg, width: 3),
-                            boxShadow: const [BoxShadow(color: QC.blue, blurRadius: 8)],
-                          ),
-                          child: const Icon(Icons.fort_rounded, color: Colors.white, size: 20),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: QC.bg,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: QC.blue),
-                          ),
-                          child: Text('Ali · Lv 2', style: body(10, color: QC.blue, weight: FontWeight.w700)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Madinaning Qal'asi
-                Marker(
-                  point: madinaCenter,
-                  width: 80,
-                  height: 80,
-                  child: GestureDetector(
-                    onTap: () => setState(() {
-                      _selectedTerritory = 'madina';
-                      _showCard = true;
-                    }),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: QC.orange,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: QC.bg, width: 3),
-                            boxShadow: const [BoxShadow(color: QC.orange, blurRadius: 8)],
-                          ),
-                          child: const Icon(Icons.castle_outlined, color: Colors.white, size: 20),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: QC.bg,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: QC.orange),
-                          ),
-                          child: Text('Madina · Lv 5', style: body(10, color: QC.orange, weight: FontWeight.w700)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ],
@@ -496,11 +388,11 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         // Floating Action Buttons (faqat to'liq xarita rejimida)
         if (!widget.isCompact) ...[
           Positioned(
-            right: 18,
-            top: 120,
+            right: 16,
+            top: 112,
             child: Column(
               children: [
-                RoundIconButton(
+                _MapActionBtn(
                   icon: _mapTileStyle == 1
                       ? Icons.map_rounded
                       : _mapTileStyle == 2
@@ -523,7 +415,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   },
                 ),
                 const SizedBox(height: 10),
-                RoundIconButton(
+                _MapActionBtn(
                   icon: Icons.explore_rounded,
                   tooltip: "Shimolga to'g'rilash (0°)",
                   onPressed: () {
@@ -537,8 +429,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   },
                 ),
                 const SizedBox(height: 10),
-                RoundIconButton(
+                _MapActionBtn(
                   icon: Icons.my_location_rounded,
+                  iconColor: QC.lime,
                   tooltip: 'Meni topish',
                   onPressed: () => _recenter(center),
                 ),
@@ -550,7 +443,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
           Positioned(
             left: 14,
             right: 14,
-            bottom: 96 + MediaQuery.paddingOf(context).bottom,
+            bottom: 14 + MediaQuery.paddingOf(context).bottom,
             child: _capturing
                 ? GlassCard(
                     color: const Color(0xF5141414),
@@ -600,7 +493,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                         children: [
                           Expanded(
                             child: LimeButton(
-                              label: "Hudud egallashni boshlash",
+                              label: "Egallashni boshlash",
                               icon: Icons.play_arrow_rounded,
                               height: 54,
                               glow: true,
@@ -608,8 +501,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                             ),
                           ),
                           const SizedBox(width: 10),
-                          RoundIconButton(
+                          _MapActionBtn(
                             icon: Icons.castle_rounded,
+                            iconColor: QC.lime,
+                            size: 54,
                             tooltip: "Hudud ma'lumoti",
                             onPressed: () => setState(() => _showCard = true),
                           ),
@@ -792,6 +687,44 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         ),
         ],
       ],
+    );
+  }
+}
+
+/// Qorong'u fonli, oq va rangli xaritada aniq ko'rinadigan yumaloq tugma
+class _MapActionBtn extends StatelessWidget {
+  const _MapActionBtn({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.iconColor = Colors.white,
+    this.size = 46,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Color iconColor;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xEB141414),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withAlpha(45), width: 1.2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4)),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: iconColor, size: 22),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
     );
   }
 }
