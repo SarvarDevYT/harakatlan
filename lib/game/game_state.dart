@@ -310,10 +310,10 @@ class GameState extends ChangeNotifier {
 
   // ---------- actions ----------
 
-  Future<void> register(String name) async {
+  Future<void> register(String name, {String? password}) async {
     final r = _remote;
     if (r != null) {
-      final res = await r.register(name.trim());
+      final res = await r.register(name.trim(), password: password?.trim());
       _applyServerProfile(Map<String, dynamic>.from(res['profile'] as Map));
       notifyListeners();
       unawaited(refreshRivals());
@@ -321,6 +321,17 @@ class GameState extends ChangeNotifier {
     }
     playerName = name.trim();
     _changed();
+  }
+
+  Future<void> login(String name, String password) async {
+    final r = _remote;
+    if (r == null) {
+      throw const RemoteError("Kirish uchun internet rejimi kerak");
+    }
+    final res = await r.login(name.trim(), password.trim());
+    _applyServerProfile(Map<String, dynamic>.from(res['profile'] as Map));
+    notifyListeners();
+    unawaited(refreshRivals());
   }
 
   Future<void> changeLeague(String newLeague) async {

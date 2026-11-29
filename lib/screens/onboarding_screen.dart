@@ -18,32 +18,47 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _name = TextEditingController();
+  final _password = TextEditingController();
   final _focusNode = FocusNode();
+  bool _isLogin = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _name.dispose();
+    _password.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
   void _onContinue() {
     final name = _name.text.trim();
+    final password = _password.text.trim();
     if (name.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Ismingizni yozing (kamida 2 harf)')),
       );
       return;
     }
-    _showPermissionsSheet(name);
+    if (password.length < 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Parol kamida 4 ta belgidan iborat bo'lishi kerak")),
+      );
+      return;
+    }
+    if (_isLogin) {
+      runWithSpinner(context, () => context.read<GameState>().login(name, password));
+      return;
+    }
+    _showPermissionsSheet(name, password);
   }
 
-  void _showPermissionsSheet(String name) {
+  void _showPermissionsSheet(String name, String password) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _PermissionsBottomSheet(name: name),
+      builder: (ctx) => _PermissionsBottomSheet(name: name, password: password),
     );
   }
 
@@ -159,17 +174,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
+
+                    // Ro'yxatdan o'tish / Kirish tanlovi
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: QC.surface2,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: QC.glassBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isLogin = false),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: !_isLogin ? QC.lime : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  "Ro'yxatdan o'tish",
+                                  textAlign: TextAlign.center,
+                                  style: body(13, weight: FontWeight.w700, color: !_isLogin ? QC.bg : QC.textSoft),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isLogin = true),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _isLogin ? QC.lime : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  "Kirish",
+                                  textAlign: TextAlign.center,
+                                  style: body(13, weight: FontWeight.w700, color: _isLogin ? QC.bg : QC.textSoft),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
 
                     // Clean, focused input field with persistent FocusNode
                     TextField(
                       controller: _name,
                       focusNode: _focusNode,
-                      textInputAction: TextInputAction.go,
-                      onSubmitted: (_) => _onContinue(),
+                      textInputAction: TextInputAction.next,
                       style: body(17),
                       decoration: InputDecoration(
-                        labelText: 'Ismingiz',
+                        labelText: 'Login (Ismingiz)',
                         hintText: 'Masalan, Jasur',
                         prefixIcon: const Icon(Icons.person_outline_rounded, color: QC.lime),
                         filled: true,
@@ -185,8 +249,43 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _password,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.go,
+                      onSubmitted: (_) => _onContinue(),
+                      style: body(17),
+                      decoration: InputDecoration(
+                        labelText: 'Parol',
+                        hintText: 'Kamida 4 ta belgi',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded, color: QC.lime),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                            color: QC.muted,
+                          ),
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                        filled: true,
+                        fillColor: QC.surface2,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: QC.glassBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(color: QC.lime, width: 2),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 14),
-                    LimeButton(label: "Davom etish", onPressed: _onContinue, glow: true),
+                    LimeButton(
+                      label: _isLogin ? "Akkauntga kirish" : "Davom etish",
+                      onPressed: _onContinue,
+                      glow: true,
+                    ),
                     if (isKeyboard) const SizedBox(height: 20),
                   ],
                 ),
@@ -200,9 +299,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _PermissionsBottomSheet extends StatefulWidget {
-  const _PermissionsBottomSheet({required this.name});
+  const _PermissionsBottomSheet({required this.name, required this.password});
 
   final String name;
+  final String password;
 
   @override
   State<_PermissionsBottomSheet> createState() => _PermissionsBottomSheetState();
@@ -258,13 +358,16 @@ class _PermissionsBottomSheetState extends State<_PermissionsBottomSheet> {
     // 4. Ro'yxatdan o'tishni yakunlash
     if (mounted) {
       Navigator.of(context).pop();
-      await runWithSpinner(context, () => g.register(widget.name));
+      await runWithSpinner(context, () => g.register(widget.name, password: widget.password));
     }
   }
 
   Future<void> _skipAndStart() async {
     Navigator.of(context).pop();
-    await runWithSpinner(context, () => context.read<GameState>().register(widget.name));
+    await runWithSpinner(
+      context,
+      () => context.read<GameState>().register(widget.name, password: widget.password),
+    );
   }
 
   @override

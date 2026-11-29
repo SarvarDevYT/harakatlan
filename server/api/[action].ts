@@ -32,6 +32,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const data = (typeof req.body === "object" && req.body) || {};
   try {
     if (action === "register") return res.status(200).json(await game.register(data));
+    if (action === "login") return res.status(200).json(await game.login(data));
     if (action === "analyzeNutrition") {
       const base64Data = String(data.image || data.base64 || "").trim();
       const mimeType = String(data.mimeType || data.contentType || "image/jpeg").trim();

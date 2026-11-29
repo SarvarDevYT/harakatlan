@@ -30,8 +30,20 @@ class Remote {
   String? get uid => _uid;
 
   /// Creates the account on the server and remembers its key on this phone.
-  Future<Map<String, dynamic>> register(String name) async {
-    final res = await _post('register', {'name': name}, auth: false);
+  Future<Map<String, dynamic>> register(String name, {String? password}) async {
+    final res = await _post(
+      'register',
+      {'name': name, if (password != null && password.isNotEmpty) 'password': password},
+      auth: false,
+    );
+    _uid = res['uid'] as String;
+    _secret = res['secret'] as String;
+    await _prefs.setString(_credKey, jsonEncode({'uid': _uid, 'secret': _secret}));
+    return res;
+  }
+
+  Future<Map<String, dynamic>> login(String name, String password) async {
+    final res = await _post('login', {'name': name, 'password': password}, auth: false);
     _uid = res['uid'] as String;
     _secret = res['secret'] as String;
     await _prefs.setString(_credKey, jsonEncode({'uid': _uid, 'secret': _secret}));

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, Firestore, getFirestore, Timestamp, Transaction } from "firebase-admin/firestore";
 
@@ -202,14 +202,43 @@ function publicProfile(uid: string, u: UserDoc) {
 
 type Data = Record<string, unknown>;
 
-/** No login needed: creates the account and hands the phone its key once. */
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const derived = scryptSync(password, salt, 32).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const [salt, key] = stored.split(":");
+  if (!salt || !key) return false;
+  const derived = scryptSync(password, salt, 32);
+  const keyBuf = Buffer.from(key, "hex");
+  return derived.length === keyBuf.length && timingSafeEqual(derived, keyBuf);
+}
+
+/** Creates the account (with optional password) and hands the phone its key. */
 export async function register(data: Data) {
   const name = cleanName(data.name, 2, 24, "Ism");
+  const nameLower = name.toLowerCase();
+  const rawPassword = typeof data.password === "string" ? data.password.trim() : "";
+  if (rawPassword && rawPassword.length < 4) {
+    throw new GameError("Parol kamida 4 ta belgidan iborat bo'lishi kerak");
+  }
+
+  if (rawPassword) {
+    const existing = await db().collection("users").where("nameLower", "==", nameLower).limit(1).get();
+    if (!existing.empty) {
+      throw new GameError("Bu ism band! Boshqa ism tanlang yoki Kirish bo'limidan kiring", 409);
+    }
+  }
+
   const uid = randomBytes(15).toString("base64url").replace(/[-_]/g, "x").slice(0, 20);
   const secret = randomBytes(32).toString("base64url");
   const now = Timestamp.now();
-  const u: UserDoc = {
+  const u: UserDoc & { nameLower: string; passwordHash?: string } = {
     name,
+    nameLower,
+    ...(rawPassword ? { passwordHash: hashPassword(rawPassword) } : {}),
     league: "toshkent",
     secretHash: hash(secret),
     createdAt: now,
@@ -242,6 +271,27 @@ export async function register(data: Data) {
   };
   await userRef(uid).create(u);
   return { uid, secret, profile: publicProfile(uid, u) };
+}
+
+/** Logs into an existing account using name and password. */
+export async function login(data: Data) {
+  const name = cleanName(data.name, 2, 24, "Ism");
+  const password = String(data.password ?? "").trim();
+  if (!password) throw new GameError("Parolni kiriting");
+
+  const snap = await db().collection("users").where("nameLower", "==", name.toLowerCase()).limit(1).get();
+  if (snap.empty) {
+    throw new GameError("Ism yoki parol noto'g'ri", 401);
+  }
+  const doc = snap.docs[0];
+  const u = doc.data() as UserDoc & { passwordHash?: string };
+  if (!u.passwordHash || !verifyPassword(password, u.passwordHash)) {
+    throw new GameError("Ism yoki parol noto'g'ri", 401);
+  }
+
+  const secret = randomBytes(32).toString("base64url");
+  await doc.ref.update({ secretHash: hash(secret), lastActive: Timestamp.now() });
+  return { uid: doc.id, secret, profile: publicProfile(doc.id, withArmy(u)) };
 }
 
 /** Everything a screen needs in one call: profile, clan, war. */

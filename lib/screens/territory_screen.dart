@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../game/game_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/real_gps_map.dart';
 import 'inbox_screen.dart';
 
 class TerritoryScreen extends StatelessWidget {
@@ -29,45 +30,21 @@ class TerritoryScreen extends StatelessWidget {
             const SizedBox(width: 8),
             const InboxBell(),
           ]),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 300,
-            child: LayoutBuilder(builder: (context, c) {
-              final w = c.maxWidth + 40;
-              final h = w / 1.5;
-              return Stack(clipBehavior: Clip.none, children: [
-                Positioned(
-                  left: -20,
-                  top: 20,
-                  width: w,
-                  height: h,
-                  child: ShaderMask(
-                    shaderCallback: (r) => const RadialGradient(
-                      radius: 0.75,
-                      colors: [Colors.black, Colors.transparent],
-                      stops: [0.7, 1],
-                    ).createShader(r),
-                    blendMode: BlendMode.dstIn,
-                    child: Image.asset(
-                      'assets/images/island.jpg',
-                      fit: BoxFit.cover,
-                      semanticLabel: "Sizning orolingiz: markazda qal'a, atrofida yer bo'laklari",
-                    ),
-                  ),
+            height: 290,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: QC.glassBorder),
+                  borderRadius: BorderRadius.circular(28),
                 ),
-                if (pending > 0) ...[
-                  Positioned(left: -20 + w * 0.13 - 14, top: 20 + h * 0.42 - 14, child: const _PlusMarker()),
-                  Positioned(left: -20 + w * 0.86 - 14, top: 20 + h * 0.53 - 14, child: const _PlusMarker(delay: 400)),
-                ],
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: HandNote("sizning\nqal'angiz!", size: 26, angle: -0.1),
-                ),
-                if (pending > 0)
-                  Positioned(left: 0, bottom: 0, child: HandNote('+ $pending ta yangi katak', size: 22, color: QC.textSoft, angle: -0.06)),
-              ]);
-            }),
+                child: const RealGpsMapWidget(),
+              ),
+            ),
           ),
+          const SizedBox(height: 10),
           const SizedBox(height: 12),
           GlassCard(
             color: QC.surface,
@@ -153,28 +130,6 @@ class TerritoryScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PlusMarker extends StatelessWidget {
-  const _PlusMarker({this.delay = 0});
-
-  final int delay;
-
-  @override
-  Widget build(BuildContext context) => Bob(
-        ms: 800 + delay,
-        distance: 5,
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: QC.lime,
-            shape: BoxShape.circle,
-            border: Border.all(color: QC.bg, width: 2),
-          ),
-          child: const Icon(Icons.add_rounded, color: QC.bg, size: 18),
-        ),
-      );
 }
 
 class _Legend extends StatelessWidget {

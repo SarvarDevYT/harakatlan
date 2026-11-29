@@ -125,17 +125,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   }
 
   void _generateMockTrackIfNeeded(LatLng center) {
-    // Agar real GPS mavjud bo'lsa yoki trek bo'sh bo'lmasa, mock trek yaratilmaydi
-    if (_hasRealGps || _walkTrack.isNotEmpty) return;
-    // Initial walk polygon representing recently conquered real area
-    const offset = 0.003;
-    _walkTrack.addAll([
-      LatLng(center.latitude - offset, center.longitude - offset),
-      LatLng(center.latitude + offset * 0.8, center.longitude - offset * 1.2),
-      LatLng(center.latitude + offset * 1.4, center.longitude + offset * 0.5),
-      LatLng(center.latitude - offset * 0.5, center.longitude + offset * 1.1),
-      LatLng(center.latitude - offset, center.longitude - offset),
-    ]);
+    // Yangi foydalanuvchi 0 dan boshlashi uchun sun'iy chiziq chizilmaydi
   }
 
   LatLng _getCenter(GameState g) {
@@ -186,8 +176,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
 
     return Stack(
       children: [
-        FlutterMap(
-          mapController: _mapController,
+        Positioned.fill(
+          child: FlutterMap(
+            mapController: _mapController,
           options: MapOptions(
             initialCenter: center,
             initialZoom: 14.8,
@@ -239,13 +230,14 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
             // Captured Territories on Real Streets
             PolygonLayer(
               polygons: [
-                // 1. O'z hududingiz (Neon Yashil)
-                Polygon(
-                  points: ownPolygon,
-                  color: QC.lime.withAlpha(50),
-                  borderColor: QC.lime,
-                  borderStrokeWidth: 2.8,
-                ),
+                // 1. O'z hududingiz (Neon Yashil) - faqat 0 dan katta bo'lganda ko'rsatiladi
+                if (g.totalTiles > 0)
+                  Polygon(
+                    points: ownPolygon,
+                    color: QC.lime.withAlpha(50),
+                    borderColor: QC.lime,
+                    borderStrokeWidth: 2.8,
+                  ),
                 // 2. Alining hududi (Moviy)
                 Polygon(
                   points: aliPolygon,
@@ -417,6 +409,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
               ],
             ),
           ],
+        ),
         ),
 
         // Floating Action Buttons (Compass, GPS Recenter, Track Toggle)
