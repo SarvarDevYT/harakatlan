@@ -18,10 +18,12 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _name = TextEditingController();
+  final _focusNode = FocusNode();
 
   @override
   void dispose() {
     _name.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -103,7 +105,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         SafeArea(
           child: LayoutBuilder(
             builder: (context, c) => SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: c.maxHeight - 32),
@@ -121,37 +122,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                     // Dynamic spacer: smoothly collapses when typing so the input is never pushed off-screen
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
+                      duration: const Duration(milliseconds: 250),
                       curve: Curves.easeOutCubic,
-                      height: isKeyboard ? 18 : size.height * 0.40,
+                      height: isKeyboard ? 16 : size.height * 0.40,
                     ),
 
-                    if (!isKeyboard) ...[
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: HandNote("kechqurun qal'ang tayyor!", size: 26),
+                    AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 200),
+                      crossFadeState: isKeyboard ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                      firstChild: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: HandNote("kechqurun qal'ang tayyor!", size: 26),
+                          ),
+                          Text('YUR.', style: display(76, height: 0.9, letterSpacing: -3)),
+                          Text('QUR.',
+                              style: display(76, height: 0.9, letterSpacing: -3).copyWith(
+                                foreground: Paint()
+                                  ..style = PaintingStyle.stroke
+                                  ..strokeWidth = 2
+                                  ..color = QC.lime,
+                              )),
+                          Text('BOSIB OL.', style: display(56, color: QC.lime, height: 0.95, letterSpacing: -2)),
+                        ],
                       ),
-                      Text('YUR.', style: display(76, height: 0.9, letterSpacing: -3)),
-                      Text('QUR.',
-                          style: display(76, height: 0.9, letterSpacing: -3).copyWith(
-                            foreground: Paint()
-                              ..style = PaintingStyle.stroke
-                              ..strokeWidth = 2
-                              ..color = QC.lime,
-                          )),
-                      Text('BOSIB OL.', style: display(56, color: QC.lime, height: 0.95, letterSpacing: -2)),
-                    ] else ...[
-                      const SizedBox(height: 8),
-                      Text("QAL'ANGIZNI TIKLANG", style: display(26, color: QC.lime, letterSpacing: -0.5)),
-                      const SizedBox(height: 4),
-                      Text("O'yindagi ismingizni kiriting:", style: body(15, color: QC.muted)),
-                    ],
+                      secondChild: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 8),
+                          Text("QAL'ANGIZNI TIKLANG", style: display(26, color: QC.lime, letterSpacing: -0.5)),
+                          const SizedBox(height: 4),
+                          Text("O'yindagi ismingizni kiriting:", style: body(15, color: QC.muted)),
+                        ],
+                      ),
+                    ),
 
                     const SizedBox(height: 20),
 
-                    // Clean, focused input field with high contrast and clear styling
+                    // Clean, focused input field with persistent FocusNode
                     TextField(
                       controller: _name,
+                      focusNode: _focusNode,
                       textInputAction: TextInputAction.go,
                       onSubmitted: (_) => _onContinue(),
                       style: body(17),
