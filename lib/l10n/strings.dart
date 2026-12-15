@@ -378,4 +378,157 @@ const strings = <String, Map<String, String>>{
     'ru': 'Назад к карте',
     'en': 'Back to the map',
   },
+
+  // ---- onboarding
+  'ob.ribbon1': {
+    'uz': 'HAR QADAM HISOBLANADI',
+    'ru': 'КАЖДЫЙ ШАГ СЧИТАЕТСЯ',
+    'en': 'EVERY STEP COUNTS',
+  },
+  'ob.ribbon2': {
+    'uz': 'YUR / QUR / BOSIB OL',
+    'ru': 'ИДИ / СТРОЙ / ЗАХВАТЫВАЙ',
+    'en': 'WALK / BUILD / CONQUER',
+  },
+  'ob.hand': {
+    'uz': "kechqurun qal'ang tayyor!",
+    'ru': 'к вечеру крепость готова!',
+    'en': 'your castle by tonight!',
+  },
+  'ob.word1': {'uz': 'YUR.', 'ru': 'ИДИ.', 'en': 'WALK.'},
+  'ob.word2': {'uz': 'QUR.', 'ru': 'СТРОЙ.', 'en': 'BUILD.'},
+  'ob.word3': {'uz': 'BOSIB OL.', 'ru': 'ЗАХВАТИ.', 'en': 'CONQUER.'},
+  'ob.restoreTitle': {
+    'uz': "QAL'ANGIZNI TIKLANG",
+    'ru': 'ВОССТАНОВИТЕ КРЕПОСТЬ',
+    'en': 'RESTORE YOUR CASTLE',
+  },
+  'ob.restoreSub': {
+    'uz': "O'yindagi ismingizni kiriting:",
+    'ru': 'Введите ваше игровое имя:',
+    'en': 'Enter your in-game name:',
+  },
+  'ob.signUp': {
+    'uz': "Ro'yxatdan o'tish",
+    'ru': 'Регистрация',
+    'en': 'Sign up',
+  },
+  'ob.logIn': {'uz': 'Kirish', 'ru': 'Вход', 'en': 'Log in'},
+  'ob.nameLabel': {
+    'uz': 'Login (Ismingiz)',
+    'ru': 'Логин (ваше имя)',
+    'en': 'Login (your name)',
+  },
+  'ob.nameHint': {
+    'uz': 'Masalan, Jasur',
+    'ru': 'Например, Жасур',
+    'en': 'For example, Jasur',
+  },
+  'ob.passLabel': {'uz': 'Parol', 'ru': 'Пароль', 'en': 'Password'},
+  'ob.passHint': {
+    'uz': 'Kamida 4 ta belgi',
+    'ru': 'Минимум 4 символа',
+    'en': 'At least 4 characters',
+  },
+  'ob.inviteLabel': {
+    'uz': 'Taklif kodi (ixtiyoriy)',
+    'ru': 'Код приглашения (необязательно)',
+    'en': 'Invite code (optional)',
+  },
+  'ob.inviteHint': {
+    'uz': "Do'stingiz kodi: ikkalangizga 2 bomba",
+    'ru': 'Код друга: по 2 бомбы вам обоим',
+    'en': "Friend's code: 2 bombs for you both",
+  },
+  'ob.btnLogin': {
+    'uz': 'Akkauntga kirish',
+    'ru': 'Войти в аккаунт',
+    'en': 'Log in to account',
+  },
+  'ob.btnContinue': {'uz': 'Davom etish', 'ru': 'Продолжить', 'en': 'Continue'},
+  'ob.errName': {
+    'uz': 'Ismingizni yozing (kamida 2 harf)',
+    'ru': 'Введите имя (минимум 2 буквы)',
+    'en': 'Enter your name (at least 2 letters)',
+  },
+  'ob.errPass': {
+    'uz': "Parol kamida 4 ta belgidan iborat bo'lishi kerak",
+    'ru': 'Пароль должен содержать минимум 4 символа',
+    'en': 'The password must be at least 4 characters',
+  },
+  'ob.welcome': {
+    'uz': 'Xush kelibsiz, {name}!',
+    'ru': 'Добро пожаловать, {name}!',
+    'en': 'Welcome, {name}!',
+  },
+  'ob.need3': {
+    'uz': "O'yin uchun 3 ta muhim ruxsat zarur:",
+    'ru': 'Для игры нужны 3 важных разрешения:',
+    'en': 'The game needs 3 important permissions:',
+  },
+  'perm.gpsTitle': {
+    'uz': 'GPS Joylashuv va Hudud',
+    'ru': 'GPS-геолокация и регион',
+    'en': 'GPS location and region',
+  },
+  'perm.gpsBody': {
+    'uz': "Xaritada yurgan ko'chalaringizni chizish va o'z viloyatingiz (Surxondaryo, Toshkent...) ligasini avtomatik aniqlash uchun.",
+    'ru': 'Чтобы рисовать на карте ваши маршруты и автоматически определять лигу вашей области (Сурхандарья, Ташкент...).',
+    'en': 'To draw the streets you walk on the map and detect your region league (Surxondaryo, Tashkent...) automatically.',
+  },
+  'perm.stepsTitleAndroid': {
+    'uz': 'Qadamlar va Harakat (Google Fit / Samsung)',
+    'ru': 'Шаги и движение (Google Fit / Samsung)',
+    'en': 'Steps and activity (Google Fit / Samsung)',
+  },
+  'perm.stepsTitleIos': {
+    'uz': 'Qadamlar va Harakat (Apple Health)',
+    'ru': 'Шаги и движение (Apple Health)',
+    'en': 'Steps and activity (Apple Health)',
+  },
+  'perm.stepsBody': {
+    'uz': "Telefon qulflangan holatda ham kunlik qadamlaringizni to'xtovsiz hisoblab, qal'angizni mustahkamlash uchun.",
+    'ru': 'Чтобы считать ваши шаги без остановки, даже когда телефон заблокирован, и укреплять вашу крепость.',
+    'en': 'To keep counting your daily steps even while the phone is locked, and strengthen your castle.',
+  },
+  'perm.notifTitle': {
+    'uz': 'Hujum va Jang Bildirishnomalari',
+    'ru': 'Уведомления об атаках и боях',
+    'en': 'Attack and battle alerts',
+  },
+  'perm.notifBody': {
+    'uz': "Qal'angiz dushman hujumiga uchraganda yoki kunlik duel boshlanganda ogohlantirish uchun.",
+    'ru': 'Чтобы предупредить вас, когда крепость атакуют или начинается ежедневная дуэль.',
+    'en': 'To warn you when your castle is attacked or the daily duel starts.',
+  },
+  'perm.statusLocation': {
+    'uz': 'Joylashuv va hudud aniqlanmoqda...',
+    'ru': 'Определяем местоположение и регион...',
+    'en': 'Detecting location and region...',
+  },
+  'perm.statusMotion': {
+    'uz': 'Harakat sensori ruxsatlari sozlanmoqda...',
+    'ru': 'Настраиваем доступ к датчику движения...',
+    'en': 'Setting up motion sensor access...',
+  },
+  'perm.statusNotif': {
+    'uz': 'Bildirishnomalar sozlanmoqda...',
+    'ru': 'Настраиваем уведомления...',
+    'en': 'Setting up notifications...',
+  },
+  'perm.working': {
+    'uz': 'Sozlanmoqda...',
+    'ru': 'Настройка...',
+    'en': 'Setting up...',
+  },
+  'perm.grantAll': {
+    'uz': 'Barcha ruxsatlarni berish',
+    'ru': 'Разрешить всё',
+    'en': 'Allow everything',
+  },
+  'perm.later': {
+    'uz': 'Keyinroq sozlash',
+    'ru': 'Настроить позже',
+    'en': 'Set up later',
+  },
 };
