@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "242448660860",
+    "project_id": "qadam-qa-la",
+    "storage_bucket": "qadam-qa-la.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:242448660860:android:680aa2cecb9ef597bd8cf9",
+        "android_client_info": {
+          "package_name": "uz.qadamqala.qadam_qala"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwc6wib5EOJUKP_2q8GmaPmIoD8QohxJw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
