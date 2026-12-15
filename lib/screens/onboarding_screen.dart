@@ -19,6 +19,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _name = TextEditingController();
   final _password = TextEditingController();
+  final _invite = TextEditingController();
   final _focusNode = FocusNode();
   bool _isLogin = false;
   bool _obscurePassword = true;
@@ -27,6 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void dispose() {
     _name.dispose();
     _password.dispose();
+    _invite.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -58,7 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _PermissionsBottomSheet(name: name, password: password),
+      builder: (ctx) => _PermissionsBottomSheet(name: name, password: password, referralCode: _invite.text.trim()),
     );
   }
 
@@ -280,6 +282,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                     ),
+                    if (!_isLogin) ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _invite,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.go,
+                        onSubmitted: (_) => _onContinue(),
+                        maxLength: 6,
+                        style: body(17),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          labelText: 'Taklif kodi (ixtiyoriy)',
+                          hintText: "Do'stingiz kodi: ikkalangizga 2 bomba",
+                          prefixIcon: const Icon(Icons.card_giftcard_rounded, color: QC.lime),
+                          filled: true,
+                          fillColor: QC.surface2,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: const BorderSide(color: QC.glassBorder),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: const BorderSide(color: QC.lime, width: 2),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     LimeButton(
                       label: _isLogin ? "Akkauntga kirish" : "Davom etish",
@@ -299,10 +329,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _PermissionsBottomSheet extends StatefulWidget {
-  const _PermissionsBottomSheet({required this.name, required this.password});
+  const _PermissionsBottomSheet({required this.name, required this.password, this.referralCode = ''});
 
   final String name;
   final String password;
+  final String referralCode;
 
   @override
   State<_PermissionsBottomSheet> createState() => _PermissionsBottomSheetState();
@@ -358,7 +389,7 @@ class _PermissionsBottomSheetState extends State<_PermissionsBottomSheet> {
     // 4. Ro'yxatdan o'tishni yakunlash
     if (mounted) {
       Navigator.of(context).pop();
-      await runWithSpinner(context, () => g.register(widget.name, password: widget.password));
+      await runWithSpinner(context, () => g.register(widget.name, password: widget.password, referralCode: widget.referralCode));
     }
   }
 
@@ -366,7 +397,7 @@ class _PermissionsBottomSheetState extends State<_PermissionsBottomSheet> {
     Navigator.of(context).pop();
     await runWithSpinner(
       context,
-      () => context.read<GameState>().register(widget.name, password: widget.password),
+      () => context.read<GameState>().register(widget.name, password: widget.password, referralCode: widget.referralCode),
     );
   }
 

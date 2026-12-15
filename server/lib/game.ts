@@ -84,6 +84,9 @@ export interface UserDoc {
   accessories: string[];
   castleSeed: number; // picks this player's own castle look
   inbox: InboxItem[];
+  referralCode?: string; // invite code other players type when they sign up
+  referralCount?: number; // friends who joined with it (rewarded up to the cap)
+  referredBy?: string;
   quest?: QuestState; // this week's quests (resets every Monday)
   streakClaimed?: number; // highest streak milestone already paid in the current run
 }
@@ -111,6 +114,23 @@ interface ClanDoc {
 }
 
 const MAX_CLAN_MEMBERS = 30;
+const REFERRAL_BOMBS = 2;
+const MAX_REWARDED_REFERRALS = 10;
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
+
+function randomCode(): string {
+  const bytes = randomBytes(6);
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
+
+async function freshReferralCode(): Promise<string> {
+  for (let i = 0; i < 8; i++) {
+    const code = randomCode();
+    const taken = await db().collection("users").where("referralCode", "==", code).limit(1).get();
+    if (taken.empty) return code;
+  }
+  throw new GameError("Kod yaratib bo'lmadi, qayta urining", 503);
+}
 const userRef = (uid: string) => db().collection("users").doc(uid);
 
 // ---------------------------------------------------------------- helpers
@@ -218,6 +238,8 @@ function publicProfile(uid: string, u: UserDoc) {
     accessories: u.accessories,
     castleSeed: u.castleSeed,
     inbox: (u.inbox ?? []).filter((i) => !i.read).slice(-5),
+    referralCode: u.referralCode ?? null,
+    referralCount: u.referralCount ?? 0,
     quests: questList(u, today),
     streak: streakOf(u.history ?? {}, today),
     streakBombsReady: streakReward(streakOf(u.history ?? {}, today), u.streakClaimed ?? 0).bombs,
@@ -258,6 +280,14 @@ export async function register(data: Data) {
     }
   }
 
+  const inviteCode = typeof data.referralCode === "string" ? data.referralCode.trim().toUpperCase() : "";
+  let inviter: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+  if (inviteCode) {
+    const found = await db().collection("users").where("referralCode", "==", inviteCode).limit(1).get();
+    if (found.empty) throw new GameError("Taklif kodi topilmadi. Tekshirib qayta kiriting");
+    inviter = found.docs[0];
+  }
+
   const uid = randomBytes(15).toString("base64url").replace(/[-_]/g, "x").slice(0, 20);
   const secret = randomBytes(32).toString("base64url");
   const now = Timestamp.now();
@@ -290,12 +320,27 @@ export async function register(data: Data) {
     cavalry: 0,
     troopKm: 0,
     defense: DEFENSE_START,
-    bombs: 0,
+    bombs: inviter ? REFERRAL_BOMBS : 0,
     accessories: [],
     castleSeed: Math.floor(Math.random() * 1e6),
     inbox: [],
+    referralCode: await freshReferralCode(),
+    referralCount: 0,
+    ...(inviter ? { referredBy: inviter.id } : {}),
   };
-  await userRef(uid).create(u);
+  if (inviter) {
+    const batch = db().batch();
+    batch.create(userRef(uid), u);
+    if ((inviter.get("referralCount") ?? 0) < MAX_REWARDED_REFERRALS) {
+      batch.update(inviter.ref, {
+        bombs: FieldValue.increment(REFERRAL_BOMBS),
+        referralCount: FieldValue.increment(1),
+      });
+    }
+    await batch.commit();
+  } else {
+    await userRef(uid).create(u);
+  }
   return { uid, secret, profile: publicProfile(uid, u) };
 }
 
@@ -713,6 +758,18 @@ export async function claimStreak(uid: string) {
     u.streakClaimed = reached;
     tx.set(userRef(uid), { ...u, ...derive(u) });
     return { bombs, totalBombs: u.bombs, streak };
+  });
+}
+
+/** Returns this player's invite code (making one for older accounts). */
+export async function getReferral(uid: string) {
+  return db().runTransaction(async (tx) => {
+    const u = await loadUser(tx, uid);
+    if (!u.referralCode) {
+      u.referralCode = await freshReferralCode();
+      tx.update(userRef(uid), { referralCode: u.referralCode });
+    }
+    return { code: u.referralCode, count: u.referralCount ?? 0, bombsEach: REFERRAL_BOMBS, maxRewarded: MAX_REWARDED_REFERRALS };
   });
 }
 

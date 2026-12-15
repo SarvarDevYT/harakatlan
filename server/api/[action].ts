@@ -22,6 +22,7 @@ const actions: Record<string, Handler> = {
   claimReward: game.claimReward,
   claimStreak: (uid) => game.claimStreak(uid),
   claimQuest: game.claimQuest,
+  getReferral: (uid) => game.getReferral(uid),
   deleteAccount: (uid) => game.deleteAccount(uid),
   readInbox: (uid) => game.readInbox(uid),
   saveTerritory: game.saveTerritory,

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -144,6 +145,10 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ]),
+          if (g.online) ...[
+            const SizedBox(height: 12),
+            _InviteCard(code: g.referralCode, count: g.referralCount),
+          ],
           const SizedBox(height: 18),
           SectionHeader("Qurolxona (Arsenal)", trailing: "${g.ownedWeapons.length} / ${allWeapons.length} qurol"),
           const SizedBox(height: 10),
@@ -218,6 +223,68 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _InviteCard extends StatelessWidget {
+  const _InviteCard({required this.code, required this.count});
+
+  final String? code;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      color: QC.surface,
+      radius: 24,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.card_giftcard_rounded, color: QC.lime, size: 22),
+          const SizedBox(width: 8),
+          Expanded(child: Text("Do'stni taklif qiling", style: display(17))),
+          Text('$count ta do\'st', style: body(13, color: QC.muted)),
+        ]),
+        const SizedBox(height: 6),
+        Text("Do'stingiz ro'yxatdan o'tayotganda kodingizni kiritsa, ikkalangiz 2 bombadan olasiz (10 tagacha).",
+            style: body(13, color: QC.muted)),
+        const SizedBox(height: 12),
+        if (code == null)
+          OutlinePill(
+            label: 'Kodimni olish',
+            icon: Icons.vpn_key_rounded,
+            color: QC.lime,
+            onPressed: () => runWithSpinner(context, () => context.read<GameState>().ensureReferral()),
+          )
+        else
+          Row(children: [
+            Expanded(
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: QC.surface2,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: QC.glassBorder),
+                ),
+                child: SelectableText(code!, style: display(24, color: QC.lime, letterSpacing: 4)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            RoundIconButton(
+              icon: Icons.copy_rounded,
+              tooltip: 'Nusxa olish',
+              onPressed: () async {
+                HapticFeedback.selectionClick();
+                await Clipboard.setData(ClipboardData(
+                    text: "Harakatlan'da menga qo'shiling! Ro'yxatdan o'tishda kodni kiriting: $code\nhttps://harakatlan.vercel.app"));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Taklif matni nusxalandi')));
+                }
+              },
+            ),
+          ]),
+      ]),
     );
   }
 }

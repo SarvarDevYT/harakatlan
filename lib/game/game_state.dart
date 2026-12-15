@@ -193,6 +193,19 @@ class GameState extends ChangeNotifier {
   /// This week's quests (online only; the server checks them).
   List<Quest> quests = [];
 
+  /// Invite code to share with friends (each friend who joins: bombs for both).
+  String? referralCode;
+  int referralCount = 0;
+
+  Future<void> ensureReferral() async {
+    final r = _remote;
+    if (r == null) return;
+    final res = await r.call('getReferral');
+    referralCode = res['code'] as String?;
+    referralCount = (res['count'] as num?)?.toInt() ?? 0;
+    notifyListeners();
+  }
+
   Future<int> claimQuest(Quest q) async {
     final r = _remote;
     if (r == null) return 0;
@@ -282,6 +295,8 @@ class GameState extends ChangeNotifier {
     defense = (d['defense'] as num?)?.toInt() ?? 20;
     bombs = (d['bombs'] as num?)?.toInt() ?? 0;
     streakBombsReady = (d['streakBombsReady'] as num?)?.toInt() ?? 0;
+    referralCode = d['referralCode'] as String?;
+    referralCount = (d['referralCount'] as num?)?.toInt() ?? 0;
     quests = ((d['quests'] as List?) ?? [])
         .map((e) => Quest.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
@@ -355,10 +370,10 @@ class GameState extends ChangeNotifier {
 
   // ---------- actions ----------
 
-  Future<void> register(String name, {String? password}) async {
+  Future<void> register(String name, {String? password, String? referralCode}) async {
     final r = _remote;
     if (r != null) {
-      final res = await r.register(name.trim(), password: password?.trim());
+      final res = await r.register(name.trim(), password: password?.trim(), referralCode: referralCode?.trim());
       _applyServerProfile(Map<String, dynamic>.from(res['profile'] as Map));
       notifyListeners();
       unawaited(refreshRivals());
