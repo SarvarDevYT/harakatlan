@@ -411,3 +411,36 @@ class PublicClanInfo {
   final int maxMembers;
   final String inviteCode;
 }
+
+/// A weekly quest as computed by the server (same on iOS and Android).
+class Quest {
+  Quest({
+    required this.id,
+    required this.title,
+    required this.unit,
+    required this.bombs,
+    required this.target,
+    required this.progress,
+    required this.claimed,
+  });
+
+  final String id;
+  final String title;
+  final String unit;
+  final int bombs;
+  final double target;
+  final double progress;
+  final bool claimed;
+
+  bool get done => progress >= target;
+
+  factory Quest.fromJson(Map<String, dynamic> j) => Quest(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        unit: j['unit'] as String? ?? '',
+        bombs: (j['bombs'] as num?)?.toInt() ?? 0,
+        target: (j['target'] as num?)?.toDouble() ?? 1,
+        progress: (j['progress'] as num?)?.toDouble() ?? 0,
+        claimed: j['claimed'] as bool? ?? false,
+      );
+}

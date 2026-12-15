@@ -20,6 +20,8 @@ const actions: Record<string, Handler> = {
   searchUsers: game.searchUsers,
   addMemberToClan: game.addMemberToClan,
   claimReward: game.claimReward,
+  claimStreak: (uid) => game.claimStreak(uid),
+  claimQuest: game.claimQuest,
   deleteAccount: (uid) => game.deleteAccount(uid),
   readInbox: (uid) => game.readInbox(uid),
   saveTerritory: game.saveTerritory,

@@ -21,6 +21,12 @@ import {
   troopsEarned,
   tierFor,
   tierIndex,
+  streakOf,
+  streakReward,
+  QuestState,
+  questState,
+  questProgress,
+  WEEKLY_QUESTS,
 } from "./rules";
 
 // ---------------------------------------------------------------- setup
@@ -78,6 +84,8 @@ export interface UserDoc {
   accessories: string[];
   castleSeed: number; // picks this player's own castle look
   inbox: InboxItem[];
+  quest?: QuestState; // this week's quests (resets every Monday)
+  streakClaimed?: number; // highest streak milestone already paid in the current run
 }
 
 export interface InboxItem {
@@ -146,6 +154,7 @@ function rollDay(u: UserDoc, today = dayKey()): UserDoc {
     u.todaySteps = 0;
     u.attacksToday = 0;
   }
+  u.quest = questState(u.quest, u.wins, today);
   return u;
 }
 
@@ -166,6 +175,20 @@ function cleanName(raw: unknown, min: number, max: number, what: string): string
   const v = raw.trim().replace(/\s+/g, " ");
   if (v.length < min || v.length > max) throw new GameError(`${what} ${min}–${max} belgidan iborat bo'lsin`);
   return v;
+}
+
+function questList(u: UserDoc, today: string) {
+  const q = questState(u.quest, u.wins, today);
+  const progress = questProgress(q, u.history ?? {}, u.wins);
+  return WEEKLY_QUESTS.map((d) => ({
+    id: d.id,
+    title: d.title,
+    unit: d.unit,
+    bombs: d.bombs,
+    target: d.target,
+    progress: Math.min(progress[d.id] ?? 0, d.target),
+    claimed: q.claimed.includes(d.id),
+  }));
 }
 
 function publicProfile(uid: string, u: UserDoc) {
@@ -195,6 +218,9 @@ function publicProfile(uid: string, u: UserDoc) {
     accessories: u.accessories,
     castleSeed: u.castleSeed,
     inbox: (u.inbox ?? []).filter((i) => !i.read).slice(-5),
+    quests: questList(u, today),
+    streak: streakOf(u.history ?? {}, today),
+    streakBombsReady: streakReward(streakOf(u.history ?? {}, today), u.streakClaimed ?? 0).bombs,
   };
 }
 
@@ -366,6 +392,7 @@ export async function reportDistance(uid: string, data: Data) {
     u.history = { ...u.history, [u.dayKey]: accepted };
     const keys = Object.keys(u.history).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - 14))) delete u.history[k];
+    if (streakOf(u.history, u.dayKey) < (u.streakClaimed ?? 0)) u.streakClaimed = 0; // run was broken
     tx.set(userRef(uid), { ...u, ...derive(u), lastReportAt: now, lastActive: now });
     return { todayKm: u.todayKm, totalKm: u.totalKm, newInfantry: t.infantry, newCavalry: t.cavalry };
   });
@@ -390,7 +417,7 @@ export async function getNeighbors(uid: string) {
     .filter((d) => d.id !== uid)
     .map((d) => ({ uid: d.id, u: d.data() as UserDoc }))
     .filter(({ u }) => Math.abs(u.castleLevel - me.castleLevel) <= 3)
-    .filter(({ u }) => !u.name.toLowerCase().startsWith("test_") && !u.name.toLowerCase().contains("ping"))
+    .filter(({ u }) => !u.name.toLowerCase().startsWith("test_") && !u.name.toLowerCase().includes("ping"))
     .slice(0, 12)
     .map(({ uid: id, u }) => withArmy(u) && ({
       uid: id,
@@ -672,6 +699,38 @@ export async function claimReward(uid: string, data: Data) {
     if (tierIndex(derive(me).tier) < tierIndex(needed)) throw new GameError("Bu sovg'a hali ochilmagan");
     tx.update(userRef(uid), { claimedRewards: FieldValue.arrayUnion(rewardId) });
     return { ok: true };
+  });
+}
+
+/** Pays bombs for the streak milestones reached since the last claim. */
+export async function claimStreak(uid: string) {
+  return db().runTransaction(async (tx) => {
+    const u = await loadUser(tx, uid);
+    const streak = streakOf(u.history ?? {}, u.dayKey);
+    const { bombs, reached } = streakReward(streak, u.streakClaimed ?? 0);
+    if (bombs <= 0) throw new GameError("Hozircha seriya sovg'asi yo'q");
+    u.bombs += bombs;
+    u.streakClaimed = reached;
+    tx.set(userRef(uid), { ...u, ...derive(u) });
+    return { bombs, totalBombs: u.bombs, streak };
+  });
+}
+
+/** Pays the bombs of a finished weekly quest, once. */
+export async function claimQuest(uid: string, data: Data) {
+  const id = String(data.questId ?? "");
+  const def = WEEKLY_QUESTS.find((d) => d.id === id);
+  if (!def) throw new GameError("Bunday vazifa yo'q");
+  return db().runTransaction(async (tx) => {
+    const u = await loadUser(tx, uid);
+    const q = u.quest!;
+    if (q.claimed.includes(id)) throw new GameError("Bu sovg'a allaqachon olingan");
+    const progress = questProgress(q, u.history ?? {}, u.wins)[id] ?? 0;
+    if (progress < def.target) throw new GameError("Vazifa hali bajarilmagan");
+    q.claimed = [...q.claimed, id];
+    u.bombs += def.bombs;
+    tx.set(userRef(uid), { ...u, ...derive(u) });
+    return { bombs: def.bombs, totalBombs: u.bombs };
   });
 }
 

@@ -160,3 +160,91 @@ export function resolveBattle(a: {
     defenderLosses: { infantry: loss(d.infantry, dShare), cavalry: loss(d.cavalry, dShare) },
   };
 }
+
+// ---------------------------------------------------------------- streak
+
+/** Walk at least this many km in a day for it to count toward the streak. */
+export const STREAK_MIN_KM = 1;
+
+/** Reaching [days] in a row pays [bombs] bombs, once per run. */
+export const STREAK_MILESTONES = [
+  { days: 3, bombs: 1 },
+  { days: 7, bombs: 2 },
+  { days: 14, bombs: 3 },
+];
+
+const shiftDay = (key: string, delta: number): string =>
+  new Date(Date.parse(`${key}T00:00:00Z`) + delta * 86400000).toISOString().slice(0, 10);
+
+/** Consecutive active days ending today (or yesterday while today is still empty). */
+export function streakOf(history: Record<string, number>, today: string): number {
+  let day = (history[today] ?? 0) >= STREAK_MIN_KM ? today : shiftDay(today, -1);
+  let n = 0;
+  while ((history[day] ?? 0) >= STREAK_MIN_KM && n < 3650) {
+    n++;
+    day = shiftDay(day, -1);
+  }
+  return n;
+}
+
+/** Bombs waiting to be claimed and the highest milestone they cover. */
+export function streakReward(streak: number, claimed: number): { bombs: number; reached: number } {
+  const already = streak < claimed ? 0 : claimed; // a broken run starts over
+  const ready = STREAK_MILESTONES.filter((m) => m.days <= streak && m.days > already);
+  return { bombs: ready.reduce((s, m) => s + m.bombs, 0), reached: ready.length ? ready[ready.length - 1].days : already };
+}
+
+// ---------------------------------------------------------------- weekly quests
+
+export interface QuestDef {
+  id: string;
+  title: string;
+  target: number;
+  bombs: number;
+  unit: string;
+}
+
+export const WEEKLY_QUESTS: QuestDef[] = [
+  { id: "active_days", title: "Haftada 5 kun yuring", target: 5, bombs: 2, unit: "kun" },
+  { id: "week_km", title: "Haftada 15 km yuring", target: 15, bombs: 2, unit: "km" },
+  { id: "week_wins", title: "2 ta hujumda g'alaba qozoning", target: 2, bombs: 1, unit: "ta" },
+];
+
+/** Monday (Tashkent day key) of the week that [today] belongs to. */
+export function weekStart(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7; // Monday = 0
+  return new Date(d.getTime() - back * 86400000).toISOString().slice(0, 10);
+}
+
+export interface QuestState {
+  week: string;
+  winsBase: number;
+  claimed: string[];
+}
+
+/** This week's quest state; a new week starts fresh from the current win count. */
+export function questState(saved: QuestState | undefined, wins: number, today: string): QuestState {
+  const week = weekStart(today);
+  if (saved && saved.week === week) return saved;
+  return { week, winsBase: wins, claimed: [] };
+}
+
+export function questProgress(
+  q: QuestState,
+  history: Record<string, number>,
+  wins: number,
+): Record<string, number> {
+  let days = 0;
+  let km = 0;
+  for (const [k, v] of Object.entries(history)) {
+    if (k < q.week) continue;
+    km += v;
+    if (v >= STREAK_MIN_KM) days++;
+  }
+  return {
+    active_days: days,
+    week_km: Math.round(km * 100) / 100,
+    week_wins: Math.max(0, wins - q.winsBase),
+  };
+}

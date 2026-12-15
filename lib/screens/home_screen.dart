@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../game/game_state.dart';
+import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/daily_battle_card.dart';
@@ -45,10 +47,18 @@ class HomeScreen extends StatelessWidget {
                   Text('Salom, ${g.playerName}', style: display(20), overflow: TextOverflow.ellipsis),
                 ]),
               ),
+              if (g.streak > 0) ...[
+                Chip2('🔥 ${g.streak}', foreground: QC.orange),
+                const SizedBox(width: 8),
+              ],
               Chip2('Hujum ${g.attacksLeft}/${GameState.maxAttacksPerDay}', dot: QC.lime),
               const SizedBox(width: 8),
               const InboxBell(),
             ]),
+            if (g.streakBombsReady > 0) ...[
+              const SizedBox(height: 14),
+              _StreakReward(bombs: g.streakBombsReady, streak: g.streak),
+            ],
             const SizedBox(height: 26),
             Text('BUGUN YURDINGIZ', style: body(13, color: QC.muted, weight: FontWeight.w500).copyWith(letterSpacing: 1.2)),
             Stack(clipBehavior: Clip.none, children: [
@@ -129,6 +139,10 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const DailyBattleCard(),
             const SizedBox(height: 12),
+            if (g.quests.isNotEmpty) ...[
+              _QuestsCard(quests: g.quests),
+              const SizedBox(height: 12),
+            ],
             _BuildCard(pending: g.pendingTiles, onTap: () => goTo(2)),
             const SizedBox(height: 12),
             // AI Kaloriya va Taom Skaneri (Gemini 1.5 Flash Vision)
@@ -179,40 +193,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 22),
             SectionHeader("Qo'shni qal'alar", trailing: 'Kuchingiz ${g.power.toStringAsFixed(1)} km'),
             const SizedBox(height: 10),
-            ...g.rivals.map((r) {
-              final stronger = g.power > r.power;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: GlassCard(
-                  radius: 20,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                  child: Row(children: [
-                    Avatar(name: r.name, color: r.color, size: 40),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(r.name, style: body(15, weight: FontWeight.w600)),
-                        Text(
-                          r.isFlagged
-                              ? 'Bayrog\'ingiz ostida'
-                              : 'Kuch ${r.power.toStringAsFixed(1)} · ${stronger ? 'siz kuchliroqsiz' : 'hozircha kuchliroq'}',
-                          style: body(13, color: QC.muted),
-                        ),
-                      ]),
-                    ),
-                    FilledButton(
-                      onPressed: r.isFlagged ? null : () => startAttack(context, r),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: stronger ? QC.lime : QC.surface2,
-                        foregroundColor: stronger ? QC.bg : QC.textSoft,
-                        minimumSize: const Size(0, 44),
-                      ),
-                      child: Text('Hujum', style: body(14, weight: FontWeight.w700, color: stronger ? QC.bg : QC.textSoft)),
-                    ),
-                  ]),
-                ),
-              );
-            }),
+            const _RivalsList(),
             if ((g.stepSensorMissing || kDebugMode) && !g.online) ...[
               const SizedBox(height: 8),
               GlassCard(
@@ -310,6 +291,199 @@ class _BuildCard extends StatelessWidget {
             ),
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+/// Nearest rivals: first three, the rest behind a "more" toggle.
+class _RivalsList extends StatefulWidget {
+  const _RivalsList();
+
+  @override
+  State<_RivalsList> createState() => _RivalsListState();
+}
+
+class _RivalsListState extends State<_RivalsList> {
+  static const _preview = 3;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.watch<GameState>();
+    final rivals = g.rivals;
+    if (rivals.isEmpty) {
+      return GlassCard(
+        radius: 20,
+        child: Text("Hozircha yaqin atrofda raqib yo'q. Yuring — qo'shnilar paydo bo'ladi.",
+            style: body(13, color: QC.muted)),
+      );
+    }
+    final shown = _all ? rivals : rivals.take(_preview).toList();
+    return Column(children: [
+      ...shown.map((r) {
+        final stronger = g.power > r.power;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: GlassCard(
+            radius: 20,
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(children: [
+              Avatar(name: r.name, color: r.color, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(r.name, style: body(15, weight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                  Text(
+                    r.isFlagged
+                        ? "Bayrog'ingiz ostida"
+                        : 'Kuch ${r.power.toStringAsFixed(1)} · ${stronger ? 'siz kuchliroqsiz' : 'hozircha kuchliroq'}',
+                    style: body(13, color: QC.muted),
+                  ),
+                ]),
+              ),
+              FilledButton(
+                onPressed: r.isFlagged
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        startAttack(context, r);
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: stronger ? QC.lime : QC.surface2,
+                  foregroundColor: stronger ? QC.bg : QC.textSoft,
+                  minimumSize: const Size(0, 44),
+                ),
+                child: Text('Hujum', style: body(14, weight: FontWeight.w700, color: stronger ? QC.bg : QC.textSoft)),
+              ),
+            ]),
+          ),
+        );
+      }),
+      if (rivals.length > _preview)
+        TextButton(
+          onPressed: () => setState(() => _all = !_all),
+          child: Text(_all ? 'Kamroq ko\'rsatish' : 'Yana ${rivals.length - _preview} ta',
+              style: body(14, color: QC.lime, weight: FontWeight.w600)),
+        ),
+    ]);
+  }
+}
+
+class _StreakReward extends StatelessWidget {
+  const _StreakReward({required this.bombs, required this.streak});
+
+  final int bombs;
+  final int streak;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: QC.orange.withAlpha(30),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () async {
+            HapticFeedback.mediumImpact();
+            final won = await runWithSpinner(context, () => context.read<GameState>().claimStreak());
+            if (won != null && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('+$won bomba olindi!')));
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: QC.orange.withAlpha(140)),
+            ),
+            child: Row(children: [
+              const Text('🔥', style: TextStyle(fontSize: 26)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$streak kunlik seriya!', style: body(15, weight: FontWeight.w700)),
+                  Text('Sovg\'a tayyor: $bombs bomba', style: body(13, color: QC.orange)),
+                ]),
+              ),
+              Text('Olish', style: body(14, color: QC.orange, weight: FontWeight.w700)),
+              const Icon(Icons.chevron_right_rounded, color: QC.orange),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _QuestsCard extends StatelessWidget {
+  const _QuestsCard({required this.quests});
+
+  final List<Quest> quests;
+
+  String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      color: QC.surface,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionHeader('Haftalik vazifalar', trailing: 'Dushanba yangilanadi'),
+        const SizedBox(height: 8),
+        ...quests.map((q) {
+          final ready = q.done && !q.claimed;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Semantics(
+              label: '${q.title}: ${_fmt(q.progress)} / ${_fmt(q.target)} ${q.unit}',
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(q.title,
+                        style: body(14,
+                            weight: FontWeight.w600, color: q.claimed ? QC.muted : QC.text)),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: (q.progress / q.target).clamp(0.0, 1.0),
+                        minHeight: 6,
+                        backgroundColor: QC.surface2,
+                        color: q.done ? QC.lime : QC.blueSoft,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('${_fmt(q.progress)} / ${_fmt(q.target)} ${q.unit}',
+                        style: body(12, color: QC.muted)),
+                  ]),
+                ),
+                const SizedBox(width: 12),
+                if (q.claimed)
+                  const Icon(Icons.check_circle_rounded, color: QC.lime)
+                else
+                  FilledButton(
+                    onPressed: ready
+                        ? () async {
+                            HapticFeedback.mediumImpact();
+                            final won = await runWithSpinner(
+                                context, () => context.read<GameState>().claimQuest(q));
+                            if (won != null && context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(SnackBar(content: Text('+$won bomba olindi!')));
+                            }
+                          }
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: QC.lime,
+                      foregroundColor: QC.bg,
+                      disabledBackgroundColor: QC.surface2,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    child: Text('+${q.bombs} 💣',
+                        style: body(13, weight: FontWeight.w700, color: ready ? QC.bg : QC.muted)),
+                  ),
+              ]),
+            ),
+          );
+        }),
       ]),
     );
   }

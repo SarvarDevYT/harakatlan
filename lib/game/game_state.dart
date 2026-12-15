@@ -169,6 +169,46 @@ class GameState extends ChangeNotifier {
     });
   }
 
+  /// Consecutive days with at least [streakMinKm] walked. Today doesn't break
+  /// the streak while it is still empty: it only counts once you've walked.
+  static const streakMinKm = 1.0;
+  int get streak {
+    final today = DateTime.tryParse(online ? _tashkentDayKey() : _keyFor(DateTime.now()));
+    if (today == null) return 0;
+    var day = DateTime(today.year, today.month, today.day);
+    if ((history[_keyFor(day)] ?? 0) < streakMinKm) {
+      day = DateTime(day.year, day.month, day.day - 1);
+    }
+    var n = 0;
+    while ((history[_keyFor(day)] ?? 0) >= streakMinKm && n < 3650) {
+      n++;
+      day = DateTime(day.year, day.month, day.day - 1);
+    }
+    return n;
+  }
+
+  /// Bombs the server will pay for streak milestones (3, 7, 14 days) not yet claimed.
+  int streakBombsReady = 0;
+
+  /// This week's quests (online only; the server checks them).
+  List<Quest> quests = [];
+
+  Future<int> claimQuest(Quest q) async {
+    final r = _remote;
+    if (r == null) return 0;
+    final res = await r.call('claimQuest', {'questId': q.id});
+    await refresh();
+    return (res['bombs'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<int> claimStreak() async {
+    final r = _remote;
+    if (r == null) return 0;
+    final res = await r.call('claimStreak');
+    await refresh();
+    return (res['bombs'] as num?)?.toInt() ?? 0;
+  }
+
   // ---------- loading ----------
 
   /// Offline demo: progress saved on the phone.
@@ -241,6 +281,10 @@ class GameState extends ChangeNotifier {
     cavalry = (d['cavalry'] as num?)?.toInt() ?? 0;
     defense = (d['defense'] as num?)?.toInt() ?? 20;
     bombs = (d['bombs'] as num?)?.toInt() ?? 0;
+    streakBombsReady = (d['streakBombsReady'] as num?)?.toInt() ?? 0;
+    quests = ((d['quests'] as List?) ?? [])
+        .map((e) => Quest.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
     accessories = ((d['accessories'] as List?) ?? []).cast<String>();
     castleSeed = (d['castleSeed'] as num?)?.toInt() ?? castleSeed;
     inbox = ((d['inbox'] as List?) ?? []).map((e) => InboxItem.fromJson(Map<String, dynamic>.from(e as Map))).toList();
