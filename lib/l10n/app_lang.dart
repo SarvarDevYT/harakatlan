@@ -60,4 +60,7 @@ extension AppLangContext on BuildContext {
       watch<AppLang>().t(key, args);
 
   List<String> tList(String key) => watch<AppLang>().list(key);
+
+  /// Same as [t] but without listening: use it in callbacks (onPressed, after await).
+  String tr(String key, [Map<String, Object?> args = const {}]) => read<AppLang>().t(key, args);
 }

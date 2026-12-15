@@ -7,6 +7,7 @@ import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'inbox_screen.dart';
+import '../l10n/app_lang.dart';
 
 class ClanScreen extends StatelessWidget {
   const ClanScreen({super.key});
@@ -62,7 +63,7 @@ class _CreateClanState extends State<_CreateClan> {
     final tag = _tag.text.trim();
     if (name.length < 3 || tag.length < 2 || tag.length > 4) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nom kamida 3 harf, teg 2–4 harf bo\'lsin')),
+        SnackBar(content: Text(context.tr('clan.errCreate'))),
       );
       return;
     }
@@ -75,25 +76,25 @@ class _CreateClanState extends State<_CreateClan> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: QC.surface,
-        title: Text("Klanga qo'shilish", style: display(20)),
+        title: Text(context.t('clan.joinTitle'), style: display(20)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           maxLength: 6,
           textCapitalization: TextCapitalization.characters,
           style: display(22, letterSpacing: 4),
-          decoration: const InputDecoration(labelText: "Do'stingiz bergan kod", hintText: 'K7Q2MX', counterText: ''),
+          decoration: InputDecoration(labelText: context.t('clan.codeLabel'), hintText: 'K7Q2MX', counterText: ''),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor qilish')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text("Qo'shilish")),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.t('common.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(context.t('clan.join'))),
         ],
       ),
     );
     ctrl.dispose();
     if (code == null || code.trim().isEmpty || !mounted) return;
-    await runWithSpinner(context, () => context.read<GameState>().joinClan(code.trim()), success: "Klanga qo'shildingiz!");
+    await runWithSpinner(context, () => context.read<GameState>().joinClan(code.trim()), success: context.tr('clan.joined'));
   }
 
   @override
@@ -102,7 +103,7 @@ class _CreateClanState extends State<_CreateClan> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
         Row(children: [
-          Expanded(child: Text('Klan', style: display(28))),
+          Expanded(child: Text(context.t('nav.clan'), style: display(28))),
           const InboxBell(),
         ]),
         const SizedBox(height: 24),
@@ -116,10 +117,10 @@ class _CreateClanState extends State<_CreateClan> {
           ),
         ),
         const SizedBox(height: 16),
-        Center(child: HandNote("birga kuchliroqmiz!", size: 28)),
+        Center(child: HandNote(context.t('clan.hand'), size: 28)),
         const SizedBox(height: 12),
         Text(
-          "Klan yarating, do'stlaringizni chaqiring va boshqa klanlar bilan urushda jamoa km lari bilan g'alaba qiling.",
+          context.t('clan.intro'),
           textAlign: TextAlign.center,
           style: body(14, color: QC.textSoft, height: 1.5),
         ),
@@ -128,7 +129,7 @@ class _CreateClanState extends State<_CreateClan> {
           controller: _name,
           textCapitalization: TextCapitalization.characters,
           style: body(16),
-          decoration: const InputDecoration(labelText: 'Klan nomi', hintText: 'Masalan, SHAMOL OYOQLAR'),
+          decoration: InputDecoration(labelText: context.t('clan.nameLabel'), hintText: context.t('clan.nameHint')),
         ),
         const SizedBox(height: 10),
         TextField(
@@ -136,17 +137,17 @@ class _CreateClanState extends State<_CreateClan> {
           maxLength: 4,
           textCapitalization: TextCapitalization.characters,
           style: body(16),
-          decoration: const InputDecoration(labelText: 'Qisqa teg', hintText: 'SHO', counterText: ''),
+          decoration: InputDecoration(labelText: context.t('clan.tagLabel'), hintText: 'SHO', counterText: ''),
         ),
         const SizedBox(height: 16),
-        LimeButton(label: 'Klan yaratish', icon: Icons.add_rounded, onPressed: _create),
+        LimeButton(label: context.t('clan.create'), icon: Icons.add_rounded, onPressed: _create),
         if (context.watch<GameState>().online) ...[
           const SizedBox(height: 10),
-          OutlinePill(label: "Kod bilan klanga qo'shilish", icon: Icons.vpn_key_rounded, color: QC.lime, onPressed: _join),
+          OutlinePill(label: context.t('clan.joinByCode'), icon: Icons.vpn_key_rounded, color: QC.lime, onPressed: _join),
           const SizedBox(height: 24),
           Row(
             children: [
-              Text('Ochiq klanlar', style: display(18)),
+              Text(context.t('clan.open'), style: display(18)),
               const Spacer(),
               if (!_loadingClans)
                 GestureDetector(
@@ -154,7 +155,7 @@ class _CreateClanState extends State<_CreateClan> {
                     setState(() => _loadingClans = true);
                     _loadClans();
                   },
-                  child: Text('Yangilash', style: body(13, color: QC.lime, weight: FontWeight.w600)),
+                  child: Text(context.t('clan.refresh'), style: body(13, color: QC.lime, weight: FontWeight.w600)),
                 ),
             ],
           ),
@@ -170,7 +171,7 @@ class _CreateClanState extends State<_CreateClan> {
             GlassCard(
               padding: const EdgeInsets.all(16),
               child: Text(
-                "Hozircha ochiq klanlar yo'q. Birinchi bo'lib o'z klaningizni yarating!",
+                context.t('clan.noneOpen'),
                 textAlign: TextAlign.center,
                 style: body(13, color: QC.muted),
               ),
@@ -200,7 +201,7 @@ class _CreateClanState extends State<_CreateClan> {
                         children: [
                           Text(c.name, style: display(15), overflow: TextOverflow.ellipsis),
                           Text(
-                            "${c.memberCount}/${c.maxMembers} a'zo · ${c.score.toStringAsFixed(0)} km",
+                            context.t('clan.members', {'a': c.memberCount, 'b': c.maxMembers, 'km': c.score.toStringAsFixed(0)}),
                             style: body(12, color: QC.muted),
                           ),
                         ],
@@ -212,14 +213,14 @@ class _CreateClanState extends State<_CreateClan> {
                           : () => runWithSpinner(
                                 context,
                                 () => context.read<GameState>().joinClan(c.inviteCode),
-                                success: "${c.name} klaniga qo'shildingiz!",
+                                success: context.tr('clan.joinedNamed', {'name': c.name}),
                               ),
                       style: FilledButton.styleFrom(
                         backgroundColor: QC.lime,
                         foregroundColor: QC.bg,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       ),
-                      child: const Text("Qo'shilish"),
+                      child: Text(context.t('clan.join')),
                     ),
                   ],
                 ),
@@ -252,22 +253,22 @@ class _ClanView extends StatelessWidget {
     final total = clan.score + clan.enemyScore;
     final share = total == 0 ? 0.5 : clan.score / total;
     final left = clan.warEnds.difference(DateTime.now());
-    final leftText = left.isNegative ? 'urush tugadi' : '${left.inDays} kun ${left.inHours % 24} soat qoldi';
+    final leftText = left.isNegative ? context.t('clan.warOver') : context.t('clan.timeLeft', {'d': left.inDays, 'h': left.inHours % 24});
     final members = [...clan.members]..sort((a, b) => b.weekKm.compareTo(a.weekKm));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
         Row(children: [
-          Expanded(child: Text('Klan', style: display(28))),
+          Expanded(child: Text(context.t('nav.clan'), style: display(28))),
           const InboxBell(),
           const SizedBox(width: 4),
           PopupMenuButton<String>(
-            tooltip: 'Klan sozlamalari',
+            tooltip: context.t('clan.settings'),
             icon: const Icon(Icons.more_horiz_rounded, color: QC.text),
             color: QC.surface,
             onSelected: (_) => runWithSpinner(context, () => g.leaveClan()),
-            itemBuilder: (_) => const [PopupMenuItem(value: 'leave', child: Text('Klandan chiqish'))],
+            itemBuilder: (_) => [PopupMenuItem(value: 'leave', child: Text(context.tr('clan.leave')))],
           ),
         ]),
         const SizedBox(height: 12),
@@ -287,7 +288,7 @@ class _ClanView extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('bizning klan!', style: hand(22, color: QC.bg)),
+                Text(context.t('clan.ours'), style: hand(22, color: QC.bg)),
                 const SizedBox(height: 4),
                 Text(clan.name, style: display(22, color: QC.bg, height: 1.05), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 8),
@@ -309,7 +310,7 @@ class _ClanView extends StatelessWidget {
             Row(children: [
               Container(width: 8, height: 8, decoration: const BoxDecoration(color: QC.red, shape: BoxShape.circle)),
               const SizedBox(width: 8),
-              Expanded(child: Text('KLAN URUSHI', style: display(15, letterSpacing: 1.5))),
+              Expanded(child: Text(context.t('clan.war'), style: display(15, letterSpacing: 1.5))),
               Text(leftText, style: body(12, color: QC.textSoft)),
             ]),
             const SizedBox(height: 14),
@@ -318,7 +319,7 @@ class _ClanView extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(clan.tag, style: body(13, color: QC.textSoft)),
                   Text(clan.score.toStringAsFixed(0), style: display(36, color: QC.lime, height: 1.1)),
-                  Text('km jamoa', style: body(12, color: QC.muted)),
+                  Text(context.t('clan.kmTeam'), style: body(12, color: QC.muted)),
                 ]),
               ),
               Transform.rotate(angle: -0.14, child: Text('vs', style: hand(34, color: QC.text))),
@@ -326,7 +327,7 @@ class _ClanView extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(clan.enemyName, style: body(13, color: QC.textSoft), overflow: TextOverflow.ellipsis),
                   Text(clan.enemyScore.toStringAsFixed(0), style: display(36, color: QC.blueSoft, height: 1.1)),
-                  Text('km jamoa', style: body(12, color: QC.muted)),
+                  Text(context.t('clan.kmTeam'), style: body(12, color: QC.muted)),
                 ]),
               ),
             ]),
@@ -352,15 +353,15 @@ class _ClanView extends StatelessWidget {
                       final added = await runWithSpinner(context, () => context.read<GameState>().pushClanWar());
                       if (added == null || !context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Klanga +${added.toStringAsFixed(1)} km qo\'shildi!')),
+                        SnackBar(content: Text(context.tr('clan.added', {'km': added.toStringAsFixed(1)}))),
                       );
                     }
                   : null,
               icon: const Icon(Icons.bolt_rounded),
               label: Text(
                 g.canPushClanWar
-                    ? 'Klan bilan hujum (+${g.todayKm.toStringAsFixed(1)} km)'
-                    : (g.todayKm == 0 ? 'Avval yuring' : 'Bugun hujum qildingiz'),
+                    ? context.t('clan.pushBtn', {'km': g.todayKm.toStringAsFixed(1)})
+                    : context.t(g.todayKm == 0 ? 'clan.walkFirst' : 'clan.pushedToday'),
                 style: body(15, weight: FontWeight.w700, color: g.canPushClanWar ? QC.bg : QC.muted),
               ),
               style: FilledButton.styleFrom(
@@ -372,7 +373,7 @@ class _ClanView extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 18),
-        SectionHeader('Bu hafta eng faollar', trailing: "${clan.members.length} a'zo"),
+        SectionHeader(context.t('clan.topWeek'), trailing: context.t('clan.membersCount', {'n': clan.members.length})),
         const SizedBox(height: 10),
         ...List.generate(members.length, (i) {
           final m = members[i];
@@ -398,7 +399,7 @@ class _ClanView extends StatelessWidget {
         }),
         const SizedBox(height: 6),
         OutlinePill(
-          label: "Do'stlarni qo'shish / qidirish",
+          label: context.t('clan.addFriends'),
           icon: Icons.person_add_alt_1_rounded,
           color: QC.lime,
           onPressed: () => _invite(context),
@@ -456,7 +457,7 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
     final ok = await runWithSpinner(
       context,
       () => g.addFriendToClan(name: name, uid: uid),
-      success: "$name klanga muvaffaqiyatli qo'shildi!",
+      success: context.tr('clan.addedUser', {'name': name}),
     );
 
     if (ok == true && mounted) {
@@ -493,10 +494,10 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
           ),
           const SizedBox(height: 16),
           Row(children: [
-            Expanded(child: Text("Do'stlarni qo'shish", style: display(22))),
+            Expanded(child: Text(context.t('clan.addFriendsTitle'), style: display(22))),
             RoundIconButton(
               icon: Icons.close_rounded,
-              tooltip: 'Yopish',
+              tooltip: context.t('common.close'),
               onPressed: () => Navigator.pop(context),
             ),
           ]),
@@ -507,7 +508,7 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
             style: body(15),
             onChanged: _search,
             decoration: InputDecoration(
-              hintText: "Do'stingizning username/ismini yozing...",
+              hintText: context.t('clan.searchHint'),
               prefixIcon: const Icon(Icons.search_rounded, color: QC.muted),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
@@ -532,9 +533,9 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
                           children: [
                             const Icon(Icons.person_search_rounded, size: 48, color: QC.muted),
                             const SizedBox(height: 10),
-                            Text("Bunday username topilmadi", style: body(14, color: QC.muted)),
+                            Text(context.t('clan.notFound'), style: body(14, color: QC.muted)),
                             const SizedBox(height: 4),
-                            Text("Boshqa nom bilan qidirib ko'ring", style: body(12, color: QC.outline)),
+                            Text(context.t('clan.tryOther'), style: body(12, color: QC.outline)),
                           ],
                         ),
                       )
@@ -562,8 +563,8 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
                                       Text(name, style: body(15, weight: FontWeight.w600)),
                                       Text(
                                         hasOtherClan
-                                            ? "Boshqa klanda"
-                                            : "Qal'a Lv $level · ${(u['totalKm'] as num? ?? 0).toStringAsFixed(0)} km",
+                                            ? context.t('clan.otherClan')
+                                            : context.t('clan.userInfo', {'lv': level, 'km': (u['totalKm'] as num? ?? 0).toStringAsFixed(0)}),
                                         style: body(12, color: hasOtherClan ? QC.red : QC.muted),
                                       ),
                                     ],
@@ -579,7 +580,7 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
                                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                                       const Icon(Icons.check_rounded, size: 16, color: QC.lime),
                                       const SizedBox(width: 4),
-                                      Text("A'zo", style: body(13, color: QC.lime, weight: FontWeight.w700)),
+                                      Text(context.t('clan.memberLabel'), style: body(13, color: QC.lime, weight: FontWeight.w700)),
                                     ]),
                                   )
                                 else
@@ -592,7 +593,7 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
                                       padding: const EdgeInsets.symmetric(horizontal: 14),
                                     ),
                                     child: Text(
-                                      "+ Qo'shish",
+                                      context.t('clan.addPlus'),
                                       style: body(13, weight: FontWeight.w700, color: QC.bg),
                                     ),
                                   ),
@@ -614,17 +615,17 @@ class _InviteFriendSheetState extends State<_InviteFriendSheet> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text("Taklif kodi orqali ham kirish mumkin:", style: body(11, color: QC.muted)),
+                    Text(context.t('clan.alsoByCode'), style: body(11, color: QC.muted)),
                     Text(code, style: display(18, color: QC.lime, letterSpacing: 3)),
                   ]),
                 ),
                 IconButton(
-                  tooltip: 'Kodni nusxalash',
+                  tooltip: context.t('clan.copyCode'),
                   icon: const Icon(Icons.copy_rounded, color: QC.lime, size: 20),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: code));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Taklif kodi nusxalandi!')),
+                      SnackBar(content: Text(context.tr('clan.codeCopied'))),
                     );
                   },
                 ),
