@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/real_gps_map.dart';
 import '../widgets/region_selector_sheet.dart';
 import 'inbox_screen.dart';
+import '../l10n/app_lang.dart';
 
 class MapScreen extends StatelessWidget {
   const MapScreen({super.key});
@@ -42,7 +43,7 @@ class MapScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Row(
               children: [
-                Text('Xarita', style: display(30)),
+                Text(context.t('nav.map'), style: display(30)),
                 const Spacer(),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 190),

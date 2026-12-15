@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../game/game_state.dart';
 import '../theme.dart';
 import 'common.dart';
+import '../l10n/app_lang.dart';
 
 /// O'zbekistonning 14 ta hududi haqida to'liq ma'lumot
 class UzbekistanRegion {
@@ -251,7 +252,7 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('GPS ruxsati berilmadi. Joylashuvni qo\'lda tanlashingiz mumkin.')),
+            SnackBar(content: Text(context.tr('region.gpsDenied'))),
           );
         }
         return;
@@ -291,7 +292,7 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("GPS aniqlashda xatolik yuz berdi: $e")),
+          SnackBar(content: Text(context.tr('region.gpsError', {'e': e}))),
         );
       }
     } finally {
@@ -330,15 +331,15 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Hududingizni tanlang', style: display(22)),
+                      Text(context.t('region.title'), style: display(22)),
                       const SizedBox(height: 3),
-                      Text("O'z viloyatingiz ligasida g'alaba qozoning", style: body(13, color: QC.muted)),
+                      Text(context.t('region.sub'), style: body(13, color: QC.muted)),
                     ],
                   ),
                 ),
                 RoundIconButton(
                   icon: Icons.close_rounded,
-                  tooltip: 'Yopish',
+                  tooltip: context.t('common.close'),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -382,11 +383,11 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _detectingGps ? "Joylashuv aniqlanmoqda..." : "Joylashuvimni aniqlash (GPS)",
+                              context.t(_detectingGps ? 'region.detecting' : 'region.detect'),
                               style: display(15, color: QC.lime, weight: FontWeight.w700),
                             ),
                             Text(
-                              "GPS orqali hozir turgan viloyatingiz avtomatik tanlanadi",
+                              context.t('region.detectSub'),
                               style: body(12, color: QC.muted),
                             ),
                           ],
@@ -406,7 +407,7 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
               onChanged: (v) => setState(() => _search = v.trim()),
               style: body(15),
               decoration: InputDecoration(
-                hintText: "Viloyat yoki shahar (Termiz, Samarqand...)",
+                hintText: context.t('region.search'),
                 prefixIcon: const Icon(Icons.search_rounded, color: QC.muted),
                 filled: true,
                 fillColor: QC.surface2,
@@ -431,9 +432,9 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
                 if (_userGps != null) {
                   final km = distCalc.as(LengthUnit.Kilometer, _userGps!, region.coords);
                   if (km < 35) {
-                    distanceText = 'Siz bu hududdasiz 📍';
+                    distanceText = context.t('region.here');
                   } else {
-                    distanceText = '~${km.round()} km uzoqlikda';
+                    distanceText = context.t('region.away', {'n': km.round()});
                   }
                 }
 
@@ -445,7 +446,7 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
                       context.read<GameState>().changeLeague(region.name);
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text("${region.name} ligasiga o'tdingiz!")),
+                        SnackBar(content: Text(context.tr('region.switched', {'name': region.name}))),
                       );
                     },
                     child: Container(
@@ -499,7 +500,7 @@ class _RegionSelectorSheetState extends State<_RegionSelectorSheet> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  "Markaz: ${region.centerName} · ${region.cities.take(4).join(', ')}...",
+                                  context.t('region.center', {'c': region.centerName, 'cities': region.cities.take(4).join(', ')}),
                                   style: body(12, color: QC.muted),
                                   overflow: TextOverflow.ellipsis,
                                 ),

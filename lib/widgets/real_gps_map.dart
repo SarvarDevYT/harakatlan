@@ -13,6 +13,7 @@ import '../screens/attack_result_screen.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'region_selector_sheet.dart';
+import '../l10n/app_lang.dart';
 
 /// Regional coordinate centers in Uzbekistan
 const Map<String, LatLng> regionCoordinates = {
@@ -164,9 +165,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
       _recenter(_currentPosition!);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        duration: Duration(seconds: 2),
-        content: Text("Hudud egallash boshlandi! Ko'chalar bo'ylab yuring."),
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Text(context.tr('map.started')),
       ),
     );
   }
@@ -193,16 +194,16 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         SnackBar(
           content: Text(
             hasPolygon
-                ? "Tabriklaymiz! Hudud egallandi (+${(meters / 1000).toStringAsFixed(2)} km)"
-                : "Yurish yakunlandi (+${meters.round()} m)",
+                ? context.tr('map.captured', {'km': (meters / 1000).toStringAsFixed(2)})
+                : context.tr('map.walkDone', {'m': meters.round()}),
           ),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 2),
-          content: Text("Hudud egallash to'xtatildi"),
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(context.tr('map.stopped')),
         ),
       );
     }
@@ -463,18 +464,18 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                       : _mapTileStyle == 2
                           ? Icons.satellite_alt_rounded
                           : Icons.dark_mode_rounded,
-                  tooltip: "Xarita qatlami (Google / Sun'iy yo'ldosh / Tungi)",
+                  tooltip: context.t('map.layer'),
                   onPressed: () {
                     setState(() => _mapTileStyle = (_mapTileStyle + 1) % 3);
                     final name = _mapTileStyle == 1
-                        ? "Google Maps (Aniq ko'chalar)"
+                        ? context.tr('map.layerGoogle')
                         : _mapTileStyle == 2
-                            ? "Google Sun'iy yo'ldosh (Satellite)"
-                            : "Tungi Dark xarita (CARTO)";
+                            ? context.tr('map.layerSat')
+                            : context.tr('map.layerDark');
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         duration: const Duration(seconds: 1),
-                        content: Text("Xarita turi: $name"),
+                        content: Text(context.tr('map.typeSnack', {'name': name})),
                       ),
                     );
                   },
@@ -482,13 +483,13 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                 const SizedBox(height: 10),
                 _MapActionBtn(
                   icon: Icons.explore_rounded,
-                  tooltip: "Shimolga to'g'rilash (0°)",
+                  tooltip: context.t('map.north'),
                   onPressed: () {
                     _mapController.rotate(0);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        duration: Duration(seconds: 1),
-                        content: Text("Xarita shimolga to'g'rilandi"),
+                      SnackBar(
+                        duration: const Duration(seconds: 1),
+                        content: Text(context.tr('map.northDone')),
                       ),
                     );
                   },
@@ -497,7 +498,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                 _MapActionBtn(
                   icon: Icons.my_location_rounded,
                   iconColor: QC.lime,
-                  tooltip: 'Meni topish',
+                  tooltip: context.t('map.locate'),
                   onPressed: () => _recenter(center),
                 ),
               ],
@@ -531,9 +532,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("Hudud egallanmoqda", style: display(14, color: QC.lime)),
+                              Text(context.t('map.capturing'), style: display(14, color: QC.lime)),
                               Text(
-                                "${_sessionMeters.round()} m · ${_walkTrack.length} nuqta",
+                                context.t('map.session', {'m': _sessionMeters.round(), 'n': _walkTrack.length}),
                                 style: body(12, color: QC.textSoft),
                               ),
                             ],
@@ -542,7 +543,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                         ElevatedButton.icon(
                           onPressed: () => _stopCapture(g),
                           icon: const Icon(Icons.stop_rounded, size: 18),
-                          label: const Text("To'xtatish"),
+                          label: Text(context.t('map.stop')),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFFF5A4E),
                             foregroundColor: Colors.white,
@@ -558,7 +559,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                         children: [
                           Expanded(
                             child: LimeButton(
-                              label: "Egallashni boshlash",
+                              label: context.t('map.start'),
                               icon: Icons.play_arrow_rounded,
                               height: 54,
                               glow: true,
@@ -570,7 +571,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                             icon: Icons.castle_rounded,
                             iconColor: QC.lime,
                             size: 54,
-                            tooltip: "Hudud ma'lumoti",
+                            tooltip: context.t('map.info'),
                             onPressed: () => setState(() => _showCard = true),
                           ),
                         ],
@@ -596,10 +597,10 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text("Sizning shahar hududingiz", style: display(17)),
+                                    Text(context.t('map.yourCity'), style: display(17)),
                                     const SizedBox(height: 2),
                                     Text(
-                                      "${g.ownTiles} katak · ${(g.ownTiles * 0.15).toStringAsFixed(1)} km² himoyalangan",
+                                      context.t('map.protected', {'n': g.ownTiles, 'km': (g.ownTiles * 0.15).toStringAsFixed(1)}),
                                       style: body(13, color: QC.muted),
                                     ),
                                   ],
@@ -623,7 +624,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                             children: [
                               Expanded(
                                 child: Text(
-                                  "Yuring — yurgan ko'chalaringiz yashil chiziq bilan chiziladi va sizning hududingizga aylanadi!",
+                                  context.t('map.walkHint'),
                                   style: body(12, color: QC.textSoft),
                                 ),
                               ),
@@ -653,8 +654,8 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text("Markaziy klan sektori", style: display(17)),
-                                        Text("Hozirda 4 ta klan da'vogarlik qilmoqda", style: body(13, color: QC.muted)),
+                                        Text(context.t('map.centerSector'), style: display(17)),
+                                        Text(context.t('map.claimants'), style: body(13, color: QC.muted)),
                                       ],
                                     ),
                                   ),
@@ -671,11 +672,11 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                               ),
                               const SizedBox(height: 12),
                               LimeButton(
-                                label: "Klan bilan hududni bosib olish",
+                                label: context.t('map.clanClaim'),
                                 icon: Icons.flag_rounded,
                                 onPressed: () {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text("Klaningiz bilan ushbu sektorga da'vogarlik qildingiz!")),
+                                    SnackBar(content: Text(context.tr('map.clanClaimed'))),
                                   );
                                 },
                               ),
@@ -714,14 +715,14 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                                       children: [
                                         Text(
                                           _selectedMapTerritory != null
-                                              ? "${_selectedMapTerritory!.name} hududi · Lv ${_selectedMapTerritory!.castleLevel}"
-                                              : "${selectedRival.name}ning qal'asi · Lv ${selectedRival.castleLevel}",
+                                              ? context.t('map.territoryOf', {'name': _selectedMapTerritory!.name, 'lv': _selectedMapTerritory!.castleLevel})
+                                              : context.t('map.castleOf', {'name': selectedRival.name, 'lv': selectedRival.castleLevel}),
                                           style: display(17),
                                         ),
                                         Text(
                                           _selectedMapTerritory != null
-                                              ? "Maydoni: ${_selectedMapTerritory!.areaKm2.toStringAsFixed(2)} km²"
-                                              : "Siz ${g.power.toStringAsFixed(1)} km · U ${selectedRival.power.toStringAsFixed(1)} km",
+                                              ? context.t('map.area', {'km': _selectedMapTerritory!.areaKm2.toStringAsFixed(2)})
+                                              : context.t('map.powerCompare', {'a': g.power.toStringAsFixed(1), 'b': selectedRival.power.toStringAsFixed(1)}),
                                           style: body(13, color: QC.muted),
                                         ),
                                       ],
@@ -740,7 +741,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                               ),
                               const SizedBox(height: 14),
                               LimeButton(
-                                label: "${_selectedMapTerritory?.name ?? selectedRival.name} hududiga hujum",
+                                label: context.t('map.attackTerritory', {'name': _selectedMapTerritory?.name ?? selectedRival.name}),
                                 icon: Icons.bolt_rounded,
                                 onPressed: () async {
                                   final targetRival = _selectedMapTerritory != null

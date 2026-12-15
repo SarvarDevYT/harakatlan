@@ -8,6 +8,7 @@ import '../game/game_state.dart';
 import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../l10n/app_lang.dart';
 
 /// PUBG Mobile uslubidagi Duel g'alabasi sovrinlarini tanlash yoki Jangovar Qutini ochish dialogi
 Future<void> showDailyBattleRewardDialog(BuildContext context) async {
@@ -44,11 +45,11 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          type == 'archers'
-              ? "+30 Kamonchilar qo'shiningizga qo'shildi!"
+          context.tr(type == 'archers'
+              ? 'loot.archers'
               : type == 'cavalry'
-                  ? "+15 Otliq askarlar qo'shildi!"
-                  : "+40 Piyoda askarlar qo'shildi!",
+                  ? 'loot.cavalry'
+                  : 'loot.infantry'),
         ),
       ),
     );
@@ -94,26 +95,26 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
                     color: QC.gold,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('PUBG BATTLE G\'ALABASI!',
+                  child: Text(context.t('loot.title'),
                       style: body(12, color: QC.bg, weight: FontWeight.w800)),
                 ),
               ),
               const SizedBox(height: 12),
-              Center(child: Text('Sovrinni tanlang', style: display(24, color: QC.gold))),
+              Center(child: Text(context.t('loot.pick'), style: display(24, color: QC.gold))),
               const SizedBox(height: 6),
               Text(
-                'Kuchli dushmanni yengdingiz! Askarlar to\'plamini tanlang yoki sirli qutini oching:',
+                context.t('loot.sub'),
                 textAlign: TextAlign.center,
                 style: body(13, color: QC.textSoft, height: 1.3),
               ),
               const SizedBox(height: 18),
               // Option A: Soldiers
-              Text('VARIANT 1: QO\'SHIN TANLASH', style: body(11, color: QC.muted, weight: FontWeight.w700)),
+              Text(context.t('loot.opt1'), style: body(11, color: QC.muted, weight: FontWeight.w700)),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                   child: _SoldierOption(
-                    title: '+30 Kamonchi',
+                    title: context.t('loot.archerTitle'),
                     icon: Icons.call_missed_outgoing_rounded,
                     color: QC.lime,
                     onTap: () => _claimSoldiers('archers'),
@@ -122,7 +123,7 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SoldierOption(
-                    title: '+15 Otliq',
+                    title: context.t('loot.cavTitle'),
                     icon: Icons.flight_takeoff_rounded,
                     color: QC.orange,
                     onTap: () => _claimSoldiers('cavalry'),
@@ -131,7 +132,7 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SoldierOption(
-                    title: '+40 Piyoda',
+                    title: context.t('loot.infTitle'),
                     icon: Icons.sports_martial_arts_rounded,
                     color: QC.blueSoft,
                     onTap: () => _claimSoldiers('infantry'),
@@ -140,7 +141,7 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
               ]),
               const SizedBox(height: 16),
               // Option B: Loot Crate
-              Text('VARIANT 2: JANGOVAR QUTI (10 XIL QUROL)', style: body(11, color: QC.muted, weight: FontWeight.w700)),
+              Text(context.t('loot.opt2'), style: body(11, color: QC.muted, weight: FontWeight.w700)),
               const SizedBox(height: 8),
               GestureDetector(
                 onTap: _openCrate,
@@ -166,8 +167,8 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Sirli Jangovar Quti', style: body(15, weight: FontWeight.w700, color: QC.gold)),
-                        Text('10 xil qurol-aslahadan 1 tasi kafolatlangan', style: body(12, color: QC.textSoft)),
+                        Text(context.t('loot.boxTitle'), style: body(15, weight: FontWeight.w700, color: QC.gold)),
+                        Text(context.t('loot.boxSub'), style: body(12, color: QC.textSoft)),
                       ]),
                     ),
                     const Icon(Icons.arrow_forward_ios_rounded, color: QC.gold, size: 16),
@@ -202,9 +203,9 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
                 ),
               ),
               const SizedBox(height: 24),
-              Center(child: Text('QUTI OCHILMOQDA...', style: display(22, color: QC.gold))),
+              Center(child: Text(context.t('loot.opening'), style: display(22, color: QC.gold))),
               const SizedBox(height: 8),
-              Center(child: Text('Tasodifiy qurol tanlanmoqda', style: body(13, color: QC.muted))),
+              Center(child: Text(context.t('loot.picking'), style: body(13, color: QC.muted))),
               const SizedBox(height: 20),
             ] else if (_tab == 2 && _openedWeapon != null) ...[
               // Natija: Qurol tushdi!
@@ -225,7 +226,7 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
               ),
               const SizedBox(height: 14),
               Center(
-                child: Text('YANGI QUROL TUSHDI!',
+                child: Text(context.t('loot.newWeapon'),
                     style: body(13, color: QC.gold, weight: FontWeight.w800)),
               ),
               const SizedBox(height: 4),
@@ -245,7 +246,7 @@ class _RewardDialogState extends State<_RewardDialog> with SingleTickerProviderS
               ),
               const SizedBox(height: 20),
               LimeButton(
-                label: 'Qabul qilish',
+                label: context.t('loot.accept'),
                 onPressed: () => Navigator.pop(context),
               ),
             ],

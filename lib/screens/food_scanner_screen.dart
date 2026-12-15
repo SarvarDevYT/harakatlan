@@ -6,6 +6,7 @@ import '../models/nutrition_models.dart';
 import '../services/nutrition_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../l10n/app_lang.dart';
 
 enum ScannerState { initial, loading, success, error }
 
@@ -53,7 +54,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
     } catch (e) {
       setState(() {
         _state = ScannerState.error;
-        _errorMessage = "Rasm yuklashda xatolik yuz berdi: $e";
+        _errorMessage = mounted ? context.tr('food.uploadErr', {'e': e}) : '$e';
       });
     }
   }
@@ -94,12 +95,12 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: QC.surface,
-        title: Text("${ing.name} vaznini tahrirlash", style: display(18)),
+        title: Text(context.t('food.editTitle', {'name': ing.name}), style: display(18)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Vazn o'zgarganda kaloriya va makrolar avtomatik qayta hisoblanadi:",
+            Text(context.t('food.editHint'),
                 style: body(13, color: QC.textSoft)),
             const SizedBox(height: 14),
             TextField(
@@ -107,9 +108,9 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
               keyboardType: TextInputType.number,
               autofocus: true,
               style: display(22, color: QC.lime),
-              decoration: const InputDecoration(
-                labelText: "Vazni (gramm)",
-                suffixText: "g",
+              decoration: InputDecoration(
+                labelText: context.t('food.weightLabel'),
+                suffixText: 'g',
               ),
             ),
           ],
@@ -117,7 +118,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Bekor qilish"),
+            child: Text(context.t('common.cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -130,7 +131,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
               }
               Navigator.pop(ctx);
             },
-            child: const Text("Saqlash"),
+            child: Text(context.t('food.save')),
           ),
         ],
       ),
@@ -144,7 +145,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
       _result!.recalculateTotals();
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Ingredient o'chirildi")),
+      SnackBar(content: Text(context.tr('food.removed'))),
     );
   }
 
@@ -157,7 +158,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: QC.surface,
-        title: Text("Yangi ingredient qo'shish", style: display(18)),
+        title: Text(context.t('food.addTitle'), style: display(18)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -165,26 +166,26 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
               controller: nameCtrl,
               autofocus: true,
               style: body(15),
-              decoration: const InputDecoration(labelText: "Nomi (masalan, Non)"),
+              decoration: InputDecoration(labelText: context.t('food.nameLabel')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: weightCtrl,
               keyboardType: TextInputType.number,
               style: body(15),
-              decoration: const InputDecoration(labelText: "Vazni (gramm)", suffixText: "g"),
+              decoration: InputDecoration(labelText: context.t('food.weightLabel'), suffixText: 'g'),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: calCtrl,
               keyboardType: TextInputType.number,
               style: body(15),
-              decoration: const InputDecoration(labelText: "Kaloriyasi (kcal)", suffixText: "kcal"),
+              decoration: InputDecoration(labelText: context.t('food.kcalLabel'), suffixText: 'kcal'),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Bekor qilish")),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.t('common.cancel'))),
           FilledButton(
             onPressed: () {
               final name = nameCtrl.text.trim();
@@ -205,7 +206,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
               }
               Navigator.pop(ctx);
             },
-            child: const Text("Qo'shish"),
+            child: Text(context.t('food.add')),
           ),
         ],
       ),
@@ -224,14 +225,14 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
               child: Row(children: [
                 RoundIconButton(
                   icon: Icons.arrow_back_rounded,
-                  tooltip: 'Orqaga',
+                  tooltip: context.t('common.back'),
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text("AI Taom Skaneri", style: display(22)),
-                    Text("Gemini Flash Vision · Kaloriyalar", style: body(12, color: QC.muted)),
+                    Text(context.t('home.scannerTitle'), style: display(22)),
+                    Text(context.t('food.subtitle'), style: body(12, color: QC.muted)),
                   ]),
                 ),
                 Chip2("AI Vision", dot: QC.lime, background: QC.surface2),
@@ -269,22 +270,22 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
             child: const Icon(Icons.restaurant_rounded, size: 54, color: QC.lime),
           ),
           const SizedBox(height: 20),
-          Text("Taomingizni suratga oling", style: display(24), textAlign: TextAlign.center),
+          Text(context.t('food.snap'), style: display(24), textAlign: TextAlign.center),
           const SizedBox(height: 8),
           Text(
-            "Gemini 1.5 Flash Vision taomni aniqlab, uning grammlari, kaloriyasi va makronutrientlarini hisoblab beradi.",
+            context.t('food.snapBody'),
             textAlign: TextAlign.center,
             style: body(14, color: QC.textSoft, height: 1.4),
           ),
           const SizedBox(height: 32),
           LimeButton(
-            label: "Kamerada suratga olish",
+            label: context.t('food.camera'),
             icon: Icons.camera_alt_rounded,
             onPressed: () => _pickImage(ImageSource.camera),
           ),
           const SizedBox(height: 12),
           OutlinePill(
-            label: "Galereyadan tanlash",
+            label: context.t('food.gallery'),
             icon: Icons.photo_library_rounded,
             color: QC.lime,
             onPressed: () => _pickImage(ImageSource.gallery),
@@ -293,7 +294,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
           TextButton.icon(
             onPressed: _loadDemoSample,
             icon: const Icon(Icons.lightbulb_outline_rounded, color: QC.muted, size: 18),
-            label: Text("Namuna taom bilan sinab ko'rish (Demo)", style: body(13, color: QC.muted)),
+            label: Text(context.t('food.demo'), style: body(13, color: QC.muted)),
           ),
         ],
       ),
@@ -341,9 +342,9 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text("Gemini AI tahlil qilmoqda...", style: display(18, color: QC.lime)),
+                Text(context.t('food.analyzing'), style: display(18, color: QC.lime)),
                 const SizedBox(height: 4),
-                Text("Ingredientlar va kaloriyalar segmentlanmoqda", style: body(12, color: QC.textSoft)),
+                Text(context.t('food.segmenting'), style: body(12, color: QC.textSoft)),
               ]),
             ),
           ]),
@@ -402,7 +403,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(r.dishName, style: display(26, color: QC.text)),
               const SizedBox(height: 2),
-              Text("Aniqlangan taom", style: body(13, color: QC.muted)),
+              Text(context.t('food.detected'), style: body(13, color: QC.muted)),
             ]),
           ),
           Container(
@@ -415,7 +416,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.verified_rounded, size: 16, color: QC.lime),
               const SizedBox(width: 4),
-              Text("${(r.confidenceScore * 100).round()}% ishonch",
+              Text(context.t('food.confidence', {'p': (r.confidenceScore * 100).round()}),
                   style: body(12, color: QC.lime, weight: FontWeight.w700)),
             ]),
           ),
@@ -438,7 +439,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text("UMUMIY KALORIYA", style: body(12, color: QC.lime, weight: FontWeight.w800).copyWith(letterSpacing: 1.2)),
+              Text(context.t('food.totalCal'), style: body(12, color: QC.lime, weight: FontWeight.w800).copyWith(letterSpacing: 1.2)),
               const SizedBox(height: 4),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text("${r.totalCalories}", style: display(52, color: QC.text, height: 1.0)),
@@ -464,9 +465,9 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text("Makronutrientlar", style: body(14, weight: FontWeight.w700)),
+              Text(context.t('food.macros'), style: body(14, weight: FontWeight.w700)),
               const Spacer(),
-              Text("Jami ${(totalMacrosWeight).toStringAsFixed(0)} g", style: body(12, color: QC.muted)),
+              Text(context.t('food.totalG', {'n': totalMacrosWeight.toStringAsFixed(0)}), style: body(12, color: QC.muted)),
             ]),
             const SizedBox(height: 12),
             ClipRRect(
@@ -493,24 +494,24 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
             ),
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _buildMacroItem("Oqsil (P)", "${r.totalMacros.proteinG} g", QC.lime),
-              _buildMacroItem("Uglevod (C)", "${r.totalMacros.carbsG} g", QC.orange),
-              _buildMacroItem("Yog' (F)", "${r.totalMacros.fatG} g", QC.blueSoft),
+              _buildMacroItem(context.t('food.protein'), "${r.totalMacros.proteinG} g", QC.lime),
+              _buildMacroItem(context.t('food.carbs'), "${r.totalMacros.carbsG} g", QC.orange),
+              _buildMacroItem(context.t('food.fat'), "${r.totalMacros.fatG} g", QC.blueSoft),
             ]),
           ]),
         ),
         const SizedBox(height: 20),
         // Ingredients Header + Add Button
         Row(children: [
-          Expanded(child: SectionHeader("Ingredientlar tarkibi", trailing: "${r.ingredients.length} xil")),
+          Expanded(child: SectionHeader(context.t('food.ingredients'), trailing: context.t('food.kinds', {'n': r.ingredients.length}))),
           IconButton(
-            tooltip: "Ingredient qo'shish",
+            tooltip: context.t('food.addIng'),
             icon: const Icon(Icons.add_circle_outline_rounded, color: QC.lime),
             onPressed: _addIngredientDialog,
           ),
         ]),
         const SizedBox(height: 8),
-        Text("Vaznni (g) o'zgartirish uchun qalamcha ustiga bosing:", style: body(12, color: QC.muted)),
+        Text(context.t('food.pencilHint'), style: body(12, color: QC.muted)),
         const SizedBox(height: 10),
         // Ingredient list
         ...List.generate(r.ingredients.length, (i) {
@@ -532,12 +533,12 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
                   ]),
                 ),
                 IconButton(
-                  tooltip: "Vaznni tahrirlash",
+                  tooltip: context.t('food.editWeight'),
                   icon: const Icon(Icons.edit_outlined, size: 20, color: QC.lime),
                   onPressed: () => _editIngredient(i),
                 ),
                 IconButton(
-                  tooltip: "O'chirish",
+                  tooltip: context.t('food.remove'),
                   icon: const Icon(Icons.delete_outline_rounded, size: 20, color: QC.muted),
                   onPressed: () => _deleteIngredient(i),
                 ),
@@ -548,7 +549,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
         const SizedBox(height: 16),
         // Action: Scan another dish
         OutlinePill(
-          label: "Boshqa taomni skanerlash",
+          label: context.t('food.scanAnother'),
           icon: Icons.camera_alt_outlined,
           color: QC.lime,
           onPressed: () => setState(() => _state = ScannerState.initial),
@@ -579,18 +580,18 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
           child: const Icon(Icons.error_outline_rounded, size: 44, color: QC.red),
         ),
         const SizedBox(height: 16),
-        Text("Tahlil qilib bo'lmadi", style: display(20, color: QC.red)),
+        Text(context.t('food.failTitle'), style: display(20, color: QC.red)),
         const SizedBox(height: 8),
         Text(
           _errorMessage.isNotEmpty
               ? _errorMessage
-              : "Rasmda ovqat aniqlanmadi yoki server bilan bog'lanishda xatolik yuz berdi.",
+              : context.t('food.failBody'),
           textAlign: TextAlign.center,
           style: body(14, color: QC.textSoft, height: 1.4),
         ),
         const SizedBox(height: 24),
         LimeButton(
-          label: "Qayta urinish",
+          label: context.t('food.retry'),
           icon: Icons.replay_rounded,
           onPressed: () => setState(() => _state = ScannerState.initial),
         ),
