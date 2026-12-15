@@ -1355,4 +1355,14 @@ const strings = <String, Map<String, String>>{
     'ru': 'Нажмите на карандаш, чтобы изменить вес (г):',
     'en': 'Tap the pencil to change the weight (g):',
   },
+
+  'err.offline': {'uz': 'Internet aloqasi yo\'q yoki server javob bermadi', 'ru': 'Нет интернета или сервер не отвечает', 'en': 'No internet connection or the server is not responding'},
+  'err.server': {'uz': 'Server xatosi', 'ru': 'Ошибка сервера', 'en': 'Server error'},
+  'err.serverCode': {'uz': 'Server xatosi ({code})', 'ru': 'Ошибка сервера ({code})', 'en': 'Server error ({code})'},
+  'err.connect': {'uz': 'Server bilan bog\'lanib bo\'lmadi. Internet aloqasini tekshiring.', 'ru': 'Не удалось связаться с сервером. Проверьте интернет.', 'en': 'Could not reach the server. Check your internet connection.'},
+  'err.parse': {'uz': 'Server javobini o\'qib bo\'lmadi', 'ru': 'Не удалось прочитать ответ сервера', 'en': 'Could not read the server response'},
+  'err.noFood': {'uz': 'Rasmda ovqat aniqlanmadi.', 'ru': 'Еда на фото не распознана.', 'en': 'No food was recognised in the photo.'},
+  'err.noFoodHint': {'uz': 'Rasmda ovqat aniqlanmadi. Iltimos, taomning aniq rasmini yuklang.', 'ru': 'Еда на фото не распознана. Загрузите чёткое фото блюда.', 'en': 'No food was recognised. Please upload a clear photo of the dish.'},
+  'err.tooBig': {'uz': 'Rasm hajmi juda katta (maksimal 10 MB).', 'ru': 'Фото слишком большое (максимум 10 МБ).', 'en': 'The photo is too large (10 MB max).'},
+  'err.analysis': {'uz': 'Taom tahlilida xatolik yuz berdi ({code})', 'ru': 'Ошибка анализа блюда ({code})', 'en': 'Meal analysis failed ({code})'},
 };

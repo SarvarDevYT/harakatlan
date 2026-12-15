@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { analyzeFoodImageWithGemini, NutritionError } from "../../lib/nutrition";
+import { localizeError, parseLang } from "../../lib/errors_i18n";
 
 export const config = {
   api: {
@@ -14,12 +15,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Lang");
     return res.status(204).end();
   }
 
+  const lang = parseLang(req.headers["x-lang"]);
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Faqat POST so'rovi qabul qilinadi" });
+    return res.status(405).json({ error: localizeError("Faqat POST so'rovi qabul qilinadi", lang) });
   }
 
   try {
@@ -29,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!base64Data) {
       return res.status(400).json({
-        error: "Rasm ma'lumotlari yuborilmadi (image yoki base64 maydoni bo'sh)",
+        error: localizeError("Rasm ma'lumotlari yuborilmadi (image yoki base64 maydoni bo'sh)", lang),
       });
     }
 
@@ -37,9 +39,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json(result);
   } catch (err) {
     if (err instanceof NutritionError) {
-      return res.status(err.statusCode).json({ error: err.message });
+      return res.status(err.statusCode).json({ error: localizeError(err.message, lang) });
     }
     console.error("Nutrition analyze unhandled error:", err);
-    return res.status(500).json({ error: "Serverda taom tahlili jarayonida xatolik yuz berdi" });
+    return res.status(500).json({
+      error: localizeError("Serverda xatolik, birozdan keyin urining", lang),
+    });
   }
 }

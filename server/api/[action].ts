@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 import * as game from "../lib/game";
 import { analyzeFoodImageWithGemini, NutritionError } from "../lib/nutrition";
+import { localizeError, parseLang } from "../lib/errors_i18n";
 
 type Handler = (uid: string, data: Record<string, unknown>) => Promise<unknown>;
 
@@ -32,7 +33,8 @@ const actions: Record<string, Handler> = {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "POST kerak" });
+  const lang = parseLang(req.headers["x-lang"]);
+  if (req.method !== "POST") return res.status(405).json({ error: localizeError("POST kerak", lang) });
 
   const action = String(req.query.action ?? "");
   const data = (typeof req.body === "object" && req.body) || {};
@@ -45,13 +47,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json(await analyzeFoodImageWithGemini(base64Data, mimeType));
     }
     const fn = actions[action];
-    if (!fn) return res.status(404).json({ error: "Bunday amal yo'q" });
+    if (!fn) return res.status(404).json({ error: localizeError("Bunday amal yo'q", lang) });
     const uid = await game.authenticate(req.headers.authorization);
     return res.status(200).json(await fn(uid, data));
   } catch (e) {
-    if (e instanceof NutritionError) return res.status(e.statusCode).json({ error: e.message });
-    if (e instanceof game.GameError) return res.status(e.status).json({ error: e.message });
+    if (e instanceof NutritionError) return res.status(e.statusCode).json({ error: localizeError(e.message, lang) });
+    if (e instanceof game.GameError) return res.status(e.status).json({ error: localizeError(e.message, lang) });
     console.error(action, e);
-    return res.status(500).json({ error: "Serverda xatolik, birozdan keyin urining" });
+    return res.status(500).json({ error: localizeError("Serverda xatolik, birozdan keyin urining", lang) });
   }
 }

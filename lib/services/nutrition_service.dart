@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../l10n/app_lang.dart';
 import '../models/nutrition_models.dart';
 
 class NutritionService {
@@ -24,7 +25,7 @@ class NutritionService {
       response = await http
           .post(
             url,
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', 'X-Lang': AppLang.current},
             body: jsonEncode({
               'image': base64Image,
               'mimeType': mimeType,
@@ -39,7 +40,7 @@ class NutritionService {
         response = await http
             .post(
               fallbackUrl,
-              headers: {'Content-Type': 'application/json'},
+              headers: {'Content-Type': 'application/json', 'X-Lang': AppLang.current},
               body: jsonEncode({
                 'image': base64Image,
                 'mimeType': mimeType,
@@ -47,7 +48,7 @@ class NutritionService {
             )
             .timeout(const Duration(seconds: 25));
       } catch (err) {
-        throw Exception("Server bilan bog'lanib bo'lmadi. Internet aloqasini tekshiring.");
+        throw Exception(AppLang.now('err.connect'));
       }
     }
 
@@ -56,24 +57,24 @@ class NutritionService {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return NutritionAnalysisResult.fromJson(data);
       } catch (e) {
-        throw Exception("Server javobini o'qib bo'lmadi: $e");
+        throw Exception('${AppLang.now('err.parse')}: $e');
       }
     } else if (response.statusCode == 422) {
       // Non-food detected
       try {
         final body = jsonDecode(response.body) as Map;
-        throw Exception(body['error'] ?? "Rasmda ovqat aniqlanmadi.");
+        throw Exception(body['error'] ?? AppLang.now('err.noFood'));
       } catch (e) {
-        throw Exception("Rasmda ovqat aniqlanmadi. Iltimos, taomning aniq rasmini yuklang.");
+        throw Exception(AppLang.now('err.noFoodHint'));
       }
     } else if (response.statusCode == 413) {
-      throw Exception("Rasm hajmi juda katta (maksimal 10 MB).");
+      throw Exception(AppLang.now('err.tooBig'));
     } else {
       try {
         final body = jsonDecode(response.body) as Map;
-        throw Exception(body['error'] ?? "Taom tahlilida xatolik yuz berdi (${response.statusCode})");
+        throw Exception(body['error'] ?? AppLang.now('err.analysis', {'code': response.statusCode}));
       } catch (e) {
-        throw Exception("Taom tahlilida xatolik yuz berdi (${response.statusCode})");
+        throw Exception(AppLang.now('err.analysis', {'code': response.statusCode}));
       }
     }
   }

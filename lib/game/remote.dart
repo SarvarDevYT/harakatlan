@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../l10n/app_lang.dart';
 
 /// Talks to the game server (server/ on Vercel). The phone keeps a private
 /// key it got when the player registered; every request carries it.
@@ -77,24 +78,25 @@ class Remote {
             Uri.parse('$kServerUrl/api/$action'),
             headers: {
               'Content-Type': 'application/json',
+              'X-Lang': AppLang.current,
               if (auth && hasAccount) 'Authorization': 'Bearer $_uid.$_secret',
             },
             body: jsonEncode(data),
           )
           .timeout(const Duration(seconds: 20));
     } catch (_) {
-      throw const RemoteError("Internet aloqasi yo'q yoki server javob bermadi");
+      throw RemoteError(AppLang.now('err.offline'));
     }
     Map<String, dynamic> body;
     try {
       body = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
     } catch (_) {
-      throw RemoteError('Server xatosi (${res.statusCode})');
+      throw RemoteError(AppLang.now('err.serverCode', {'code': res.statusCode}));
     }
     if (res.statusCode == 401) {
       await forget();
     }
-    if (res.statusCode != 200) throw RemoteError(body['error'] as String? ?? 'Server xatosi');
+    if (res.statusCode != 200) throw RemoteError(body['error'] as String? ?? AppLang.now('err.server'));
     return body;
   }
 }
