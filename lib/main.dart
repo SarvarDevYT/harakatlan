@@ -20,7 +20,9 @@ import 'widgets/region_selector_sheet.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  SystemChrome.setSystemUIOverlayStyle(kSystemOverlay);
+  // Phone is portrait-only on both iOS and Android.
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   // Firebase (push notifications). Needs google-services.json / GoogleService-Info.plist.
   try {
@@ -64,6 +66,7 @@ class HarakatlanApp extends StatelessWidget {
       title: 'Harakatlan',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      scrollBehavior: const AppScrollBehavior(),
       home: !loaded
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : registered

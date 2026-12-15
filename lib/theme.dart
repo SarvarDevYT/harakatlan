@@ -1,5 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Qadam Qal'a colour tokens (same values as the design canvas).
 class QC {
@@ -41,10 +43,38 @@ TextStyle body(double size,
 TextStyle hand(double size, {Color color = QC.lime}) =>
     GoogleFonts.caveat(fontSize: size, color: color, fontWeight: FontWeight.w700, height: 1);
 
+/// Status bar + system navigation bar look the same on iOS and Android.
+const kSystemOverlay = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light, // Android
+  statusBarBrightness: Brightness.dark, // iOS
+  systemNavigationBarColor: QC.bg,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarDividerColor: QC.bg,
+);
+
+/// One scroll feel (iOS-style bounce) and one page transition on every platform,
+/// so the iPhone and Android apps behave the same.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+}
+
 ThemeData buildTheme() {
   final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
   return base.copyWith(
     scaffoldBackgroundColor: QC.bg,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
+    appBarTheme: const AppBarTheme(systemOverlayStyle: kSystemOverlay),
     colorScheme: const ColorScheme.dark(
       primary: QC.lime,
       onPrimary: QC.bg,

@@ -50,4 +50,4 @@ server/.env.*
 Thumbs.db
 *.log
 *.swp
-runner/
+/runner/

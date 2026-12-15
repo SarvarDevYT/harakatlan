@@ -8,7 +8,9 @@ Yurib hudud egallash o'yini (Flutter + Firebase).
 |---|---|
 | `lib/` | Ilova kodi (Flutter). Ekranlar: `lib/screens`, o'yin qoidalari: `lib/game` |
 | `assets/images/` | Xarita va orol rasmlari (Figma AI) |
-| `functions/` | Server kodi (Firebase Cloud Functions): hujum, masofa, klan, sovg'alar |
+| `server/` | Server kodi (Vercel + Firebase Admin): `server/api` (hujum, masofa, klan, AI taom skaneri), `server/lib` (o'yin qoidalari) |
+| `api/` | `server/api` ga yo'naltiruvchi qisqa fayllar (ildizdagi Vercel loyihasi uchun) |
+| `landing/` | Sayt (landing sahifa) |
 | `firestore.rules` | Ma'lumotlar bazasi himoyasi |
 | `design/` | Dizayn ekranlari (8 ta, HTML). Onlayn nusxasi: https://claude.ai/artifact/9Qy4YnJjHN42pxAt7CNYqJ |
 | `ios/`, `android/` | Telefon platformalari sozlamalari |
@@ -22,15 +24,19 @@ flutter pub get
 flutter run
 ```
 
-Sinov rejimi (offline, namunaviy raqiblar bilan) — standart.
-Server bilan: `flutter run --dart-define=ONLINE=true`
-(avval `flutterfire configure` bilan haqiqiy Firebase loyihasini ulash kerak).
+Standart: onlayn rejim (`https://harakatlan.vercel.app`).
+Oflayn sinov (namunaviy raqiblar): `flutter run --dart-define=ONLINE=false`
+Lokal server: `flutter run --dart-define=SERVER=http://localhost:3000`
+
+Push bildirishnomalar uchun Firebase fayllari kerak (git'ga qo'shilmaydi):
+`android/app/google-services.json` va `ios/Runner/GoogleService-Info.plist`.
 
 ## Server
 
 ```bash
-cd functions && npm install && npm test
-firebase deploy --only functions,firestore
+cd server && npm install
+vercel --prod
+firebase deploy --only firestore
 ```
 
 ## Qadamlar qayerdan olinadi
@@ -41,5 +47,5 @@ firebase deploy --only functions,firestore
 
 ## App Store'dan oldin qilinadigan ishlar
 - `ios/Runner/Info.plist` dagi `FLTEnableImpeller = false` qatorini olib tashlash (faqat Intel Mac simulyatori uchun qo'yilgan).
-- `lib/firebase_options.dart` ni `flutterfire configure` bilan haqiqiysiga almashtirish.
+- `GoogleService-Info.plist` ni `ios/Runner/` ga, `google-services.json` ni `android/app/` ga qo'yish.
 - Apple Developer hisobida HealthKit imkoniyatini yoqish, ikonka va maxfiylik siyosati.
