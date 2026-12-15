@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../game/game_state.dart';
 import '../game/models.dart';
+import '../l10n/app_lang.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -139,18 +140,18 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                             children: [
                               RoundIconButton(
                                 icon: Icons.close_rounded,
-                                tooltip: 'Yopish',
+                                tooltip: context.t('common.close'),
                                 onPressed: () => Navigator.pop(context),
                               ),
                               const Spacer(),
                               Chip2(
-                                'Hujum · ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+                                context.t('attack.chip', {'time': '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}'}),
                               ),
                             ],
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'NATIJA',
+                            context.t('attack.result'),
                             style: body(
                               13,
                               color: QC.muted,
@@ -169,7 +170,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      r.won ? "G'ALABA!" : 'BU SAFAR YO\'Q',
+                                      context.t(r.won ? 'attack.win' : 'attack.lose'),
                                       style: display(
                                         64,
                                         color: r.won ? QC.lime : QC.text,
@@ -183,7 +184,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                       right: 0,
                                       top: -16,
                                       child: HandNote(
-                                        '+${r.gained} katak!',
+                                        context.t('attack.tilesBadge', {'n': r.gained}),
                                         color: QC.text,
                                         size: 28,
                                       ),
@@ -200,7 +201,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                 left,
                                 const Offset(-0.7, 0),
                                 _Fighter(
-                                  name: 'Siz',
+                                  name: context.t('attack.you'),
                                   initial: g.playerName,
                                   color: QC.lime,
                                   power: r.myPower,
@@ -249,7 +250,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                           const SizedBox(height: 18),
                           Semantics(
                             label:
-                                'Kuch nisbati: siz ${(myShare * 100).round()} foiz',
+                                context.t('attack.share', {'p': (myShare * 100).round()}),
                             child: AnimatedBuilder(
                               animation: bar,
                               builder: (context, _) {
@@ -315,8 +316,8 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                       children: [
                                         Text(
                                           r.won
-                                              ? 'Siz oldingiz'
-                                              : 'Siz yo\'qotdingiz',
+                                              ? context.t('attack.gotWin')
+                                              : context.t('attack.gotLose'),
                                           style: body(
                                             13,
                                             color: r.won ? QC.bg : QC.muted,
@@ -337,7 +338,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                           ),
                                         ),
                                         Text(
-                                          r.won ? 'bonus katak' : 'hech narsa',
+                                          context.t(r.won ? 'attack.bonusTiles' : 'attack.nothing'),
                                           style: body(
                                             13,
                                             color: r.won ? QC.bg : QC.muted,
@@ -356,7 +357,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '${r.rivalName} yo\'qotdi',
+                                          context.t('attack.rivalLost', {'name': r.rivalName}),
                                           style: body(13, color: QC.muted),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -365,7 +366,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                           style: display(44, height: 1.1),
                                         ),
                                         Text(
-                                          "o'z yeridan",
+                                          context.t('attack.fromOwn'),
                                           style: body(13, color: QC.muted),
                                         ),
                                       ],
@@ -401,8 +402,8 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                                   Expanded(
                                     child: Text(
                                       r.won
-                                          ? "${r.rivalName}ning ${r.rivalOwnTiles} katak o'z yeri va km lari joyida. Uning qal'asida 24 soat bayrog'ingiz turadi."
-                                          : "Hech narsa yo'qotmadingiz: yeringiz va km laringiz joyida. Ko'proq yuring va qayta urining!",
+                                          ? context.t('attack.infoWin', {'name': r.rivalName, 'n': r.rivalOwnTiles})
+                                          : context.t('attack.infoLose'),
                                       style: body(
                                         13,
                                         color: QC.textSoft,
@@ -422,7 +423,7 @@ class _AttackResultScreenState extends State<AttackResultScreen>
                   FadeTransition(
                     opacity: info,
                     child: LimeButton(
-                      label: 'Xaritaga qaytish',
+                      label: context.t('attack.back'),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ),

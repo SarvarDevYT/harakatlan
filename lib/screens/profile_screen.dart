@@ -4,12 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../game/game_state.dart';
 import '../game/models.dart';
+import '../l10n/app_lang.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'inbox_screen.dart';
 import 'season_screen.dart';
-
-const _dayShort = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -17,6 +16,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
+    final dayShort = context.tList('cal.weekdaysShort');
     final week = g.lastWeek;
     final maxKm = week.fold<double>(1, (m, e) => e.value > m ? e.value : m);
     final hasGoldRing = g.claimedRewards.contains('gold_ring');
@@ -32,7 +32,7 @@ class ProfileScreen extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(g.playerName, style: display(24), overflow: TextOverflow.ellipsis),
-                Text("Qal'a Lv ${g.castleLevel} · ${g.wins} g'alaba", style: body(13, color: QC.muted)),
+                Text(context.t('profile.level', {'lv': g.castleLevel, 'w': g.wins}), style: body(13, color: QC.muted)),
               ]),
             ),
             const InboxBell(),
@@ -57,7 +57,7 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Mavsum reytingi', style: body(12, color: QC.muted)),
+                      Text(context.t('profile.season'), style: body(12, color: QC.muted)),
                       Text('${g.tier.label.toUpperCase()} ${g.division}', style: display(20, color: g.tier.color)),
                     ]),
                   ),
@@ -77,18 +77,18 @@ class ProfileScreen extends StatelessWidget {
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Jami yurilgan', style: body(13, color: QC.muted)),
+                    Text(context.t('profile.totalWalked'), style: body(13, color: QC.muted)),
                     Text.rich(TextSpan(children: [
                       TextSpan(text: g.totalKm.toStringAsFixed(1), style: display(40, height: 1)),
                       TextSpan(text: ' km', style: display(18, color: QC.muted)),
                     ])),
                   ]),
                 ),
-                const Chip2('Hech qachon kamaymaydi', foreground: QC.lime, background: QC.surface2),
+                Chip2(context.t('profile.neverDrops'), foreground: QC.lime, background: QC.surface2),
               ]),
               const SizedBox(height: 16),
               Semantics(
-                label: 'Haftalik masofa: ${week.map((e) => '${_dayShort[e.key.weekday - 1]} ${e.value.toStringAsFixed(1)}').join(', ')} km',
+                label: context.t('profile.weekSemantics', {'list': week.map((e) => '${dayShort[e.key.weekday - 1]} ${e.value.toStringAsFixed(1)}').join(', ')}),
                 child: SizedBox(
                   height: 100,
                   child: Row(
@@ -108,7 +108,7 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(_dayShort[e.key.weekday - 1], style: body(11, color: QC.muted)),
+                            Text(dayShort[e.key.weekday - 1], style: body(11, color: QC.muted)),
                           ]),
                         ),
                       );
@@ -128,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
                   const Icon(Icons.shield_rounded, color: QC.bg, size: 22),
                   const SizedBox(height: 6),
                   Text('${g.ownTiles}', style: display(32, color: QC.bg, height: 1)),
-                  Text("O'z yerim · doimiy", style: body(13, color: QC.bg, weight: FontWeight.w500)),
+                  Text(context.t('profile.ownLand'), style: body(13, color: QC.bg, weight: FontWeight.w500)),
                 ]),
               ),
             ),
@@ -140,7 +140,7 @@ class ProfileScreen extends StatelessWidget {
                   const Icon(Icons.flag_rounded, color: QC.lime, size: 22),
                   const SizedBox(height: 6),
                   Text('${g.conqueredTiles}', style: display(32, height: 1)),
-                  Text('Bosib olingan', style: body(13, color: QC.muted)),
+                  Text(context.t('profile.conquered'), style: body(13, color: QC.muted)),
                 ]),
               ),
             ),
@@ -150,7 +150,7 @@ class ProfileScreen extends StatelessWidget {
             _InviteCard(code: g.referralCode, count: g.referralCount),
           ],
           const SizedBox(height: 18),
-          SectionHeader("Qurolxona (Arsenal)", trailing: "${g.ownedWeapons.length} / ${allWeapons.length} qurol"),
+          SectionHeader(context.t('profile.arsenal'), trailing: context.t('profile.weaponsCount', {'a': g.ownedWeapons.length, 'b': allWeapons.length})),
           const SizedBox(height: 10),
           GlassCard(
             color: QC.surface,
@@ -164,8 +164,8 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     g.weaponBonusPower > 0 || g.weaponBonusDefense > 0
-                        ? "Qurollar bonusi: +${g.weaponBonusPower} Kuch, +${g.weaponBonusDefense}% Mudofaa"
-                        : "Duelda yutib qutidan qurollar yig'ing!",
+                        ? context.t('profile.weaponBonus', {'p': g.weaponBonusPower, 'd': g.weaponBonusDefense})
+                        : context.t('profile.weaponHint'),
                     style: body(13, color: QC.gold, weight: FontWeight.w600),
                   ),
                 ]),
@@ -197,6 +197,10 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 18),
+          SectionHeader(context.t('profile.language')),
+          const SizedBox(height: 10),
+          const LanguageSwitcher(),
           const SizedBox(height: 20),
           TextButton(
             onPressed: () async {
@@ -204,14 +208,14 @@ class ProfileScreen extends StatelessWidget {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   backgroundColor: QC.surface,
-                  title: Text("Akkauntni o'chirish", style: display(20)),
+                  title: Text(context.t('profile.deleteTitle'), style: display(20)),
                   content: Text(
-                    "Hududingiz, km laringiz va sovg'alaringiz butunlay o'chadi. Buni qaytarib bo'lmaydi. Davom etasizmi?",
+                    context.t('profile.deleteBody'),
                     style: body(14, color: QC.textSoft),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor qilish')),
-                    TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("O'chirish", style: TextStyle(color: QC.red))),
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.t('common.cancel'))),
+                    TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.t('common.delete'), style: const TextStyle(color: QC.red))),
                   ],
                 ),
               );
@@ -219,7 +223,7 @@ class ProfileScreen extends StatelessWidget {
                 await runWithSpinner(context, () => context.read<GameState>().deleteAccount());
               }
             },
-            child: Text("Akkauntni o'chirish", style: body(14, color: QC.muted)),
+            child: Text(context.t('profile.deleteTitle'), style: body(14, color: QC.muted)),
           ),
         ],
       ),
@@ -242,16 +246,15 @@ class _InviteCard extends StatelessWidget {
         Row(children: [
           const Icon(Icons.card_giftcard_rounded, color: QC.lime, size: 22),
           const SizedBox(width: 8),
-          Expanded(child: Text("Do'stni taklif qiling", style: display(17))),
-          Text('$count ta do\'st', style: body(13, color: QC.muted)),
+          Expanded(child: Text(context.t('invite.title'), style: display(17))),
+          Text(context.t('invite.count', {'n': count}), style: body(13, color: QC.muted)),
         ]),
         const SizedBox(height: 6),
-        Text("Do'stingiz ro'yxatdan o'tayotganda kodingizni kiritsa, ikkalangiz 2 bombadan olasiz (10 tagacha).",
-            style: body(13, color: QC.muted)),
+        Text(context.t('invite.body'), style: body(13, color: QC.muted)),
         const SizedBox(height: 12),
         if (code == null)
           OutlinePill(
-            label: 'Kodimni olish',
+            label: context.t('invite.getCode'),
             icon: Icons.vpn_key_rounded,
             color: QC.lime,
             onPressed: () => runWithSpinner(context, () => context.read<GameState>().ensureReferral()),
@@ -273,13 +276,13 @@ class _InviteCard extends StatelessWidget {
             const SizedBox(width: 10),
             RoundIconButton(
               icon: Icons.copy_rounded,
-              tooltip: 'Nusxa olish',
+              tooltip: context.t('invite.copy'),
               onPressed: () async {
                 HapticFeedback.selectionClick();
-                await Clipboard.setData(ClipboardData(
-                    text: "Harakatlan'da menga qo'shiling! Ro'yxatdan o'tishda kodni kiriting: $code\nhttps://harakatlan.vercel.app"));
+                final lang = context.read<AppLang>();
+                await Clipboard.setData(ClipboardData(text: lang.t('invite.message', {'code': code})));
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Taklif matni nusxalandi')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(lang.t('invite.copied'))));
                 }
               },
             ),

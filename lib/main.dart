@@ -8,6 +8,7 @@ import 'config.dart';
 import 'game/game_state.dart';
 import 'game/remote.dart';
 import 'game/step_service.dart';
+import 'l10n/app_lang.dart';
 import 'screens/clan_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/map_screen.dart';
@@ -16,6 +17,7 @@ import 'screens/profile_screen.dart';
 import 'screens/territory_screen.dart';
 import 'services/notification_service.dart';
 import 'theme.dart';
+import 'widgets/common.dart' show HomeSkeleton;
 import 'widgets/region_selector_sheet.dart';
 
 Future<void> main() async {
@@ -34,8 +36,15 @@ Future<void> main() async {
   }
 
   final game = GameState();
+  final lang = await AppLang.load();
   // Draw the first frame straight away; saved progress loads behind a splash.
-  runApp(ChangeNotifierProvider.value(value: game, child: const HarakatlanApp()));
+  runApp(MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: game),
+      ChangeNotifierProvider.value(value: lang),
+    ],
+    child: const HarakatlanApp(),
+  ));
   try {
     if (kOnline) {
       final remote = await Remote.connect().timeout(const Duration(seconds: 15));
@@ -68,7 +77,7 @@ class HarakatlanApp extends StatelessWidget {
       theme: buildTheme(),
       scrollBehavior: const AppScrollBehavior(),
       home: !loaded
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: HomeSkeleton())
           : registered
               ? const AppShell()
               : const OnboardingScreen(),
@@ -144,11 +153,11 @@ class _NavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   static const _items = [
-    (Icons.directions_walk_rounded, 'Bugun'),
-    (Icons.map_rounded, 'Xarita'),
-    (Icons.castle_rounded, 'Hudud'),
-    (Icons.groups_rounded, 'Klan'),
-    (Icons.person_rounded, 'Profil'),
+    (Icons.directions_walk_rounded, 'nav.today'),
+    (Icons.map_rounded, 'nav.map'),
+    (Icons.castle_rounded, 'nav.territory'),
+    (Icons.groups_rounded, 'nav.clan'),
+    (Icons.person_rounded, 'nav.profile'),
   ];
 
   @override
@@ -168,7 +177,8 @@ class _NavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(_items.length, (i) {
             final selected = i == index;
-            final (icon, label) = _items[i];
+            final (icon, labelKey) = _items[i];
+            final label = context.t(labelKey);
             return Semantics(
               button: true,
               selected: selected,

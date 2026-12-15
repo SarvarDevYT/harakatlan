@@ -488,9 +488,16 @@ class GameState extends ChangeNotifier {
     return n;
   }
 
+  /// True only while the very first neighbour list is loading (drives the skeleton).
+  bool rivalsLoading = false;
+
   Future<void> refreshRivals() async {
     final r = _remote;
     if (r == null) return;
+    if (rivals.isEmpty) {
+      rivalsLoading = true;
+      notifyListeners();
+    }
     try {
       final res = await r.call('getNeighbors');
       const palette = [Color(0xFF6E94E0), Color(0xFFF2B36B), Color(0xFF3E9A8A), Color(0xFFB07FE0), Color(0xFFE07F9A)];
@@ -539,6 +546,11 @@ class GameState extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('getNeighbors failed: $e');
+    } finally {
+      if (rivalsLoading) {
+        rivalsLoading = false;
+        notifyListeners();
+      }
     }
   }
 

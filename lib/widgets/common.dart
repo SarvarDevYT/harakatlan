@@ -2,6 +2,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:provider/provider.dart';
+
+import '../l10n/app_lang.dart';
+import '../l10n/strings.dart';
 import '../theme.dart';
 
 /// Half-transparent card with a hairline border (the "glass" cards of the design).
@@ -23,14 +27,14 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: borderColor),
-        ),
-        child: child,
-      );
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: borderColor),
+    ),
+    child: child,
+  );
 }
 
 /// Big pill button: label on the left, round arrow badge on the right.
@@ -79,14 +83,23 @@ class LimeButton extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(label,
-                          style: body(17, color: foreground, weight: FontWeight.w700),
-                          overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        label,
+                        style: body(
+                          17,
+                          color: foreground,
+                          weight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     Container(
                       width: height - 16,
                       height: height - 16,
-                      decoration: BoxDecoration(color: foreground, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                        color: foreground,
+                        shape: BoxShape.circle,
+                      ),
                       child: Icon(icon, color: background, size: 20),
                     ),
                   ],
@@ -101,7 +114,13 @@ class LimeButton extends StatelessWidget {
 }
 
 class OutlinePill extends StatelessWidget {
-  const OutlinePill({super.key, required this.label, required this.onPressed, this.icon, this.color = QC.text});
+  const OutlinePill({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.color = QC.text,
+  });
 
   final String label;
   final VoidCallback? onPressed;
@@ -110,19 +129,31 @@ class OutlinePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: icon == null ? const SizedBox.shrink() : Icon(icon, size: 18, color: color),
-        label: Text(label, style: body(15, color: color, weight: FontWeight.w600)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(54),
-          side: BorderSide(color: color == QC.text ? QC.outline : color),
-          shape: const StadiumBorder(),
-        ),
-      );
+    onPressed: onPressed,
+    icon: icon == null
+        ? const SizedBox.shrink()
+        : Icon(icon, size: 18, color: color),
+    label: Text(
+      label,
+      style: body(15, color: color, weight: FontWeight.w600),
+    ),
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(54),
+      side: BorderSide(color: color == QC.text ? QC.outline : color),
+      shape: const StadiumBorder(),
+    ),
+  );
 }
 
 class Chip2 extends StatelessWidget {
-  const Chip2(this.text, {super.key, this.background = QC.glass, this.foreground = QC.textSoft, this.dot, this.trailingIcon});
+  const Chip2(
+    this.text, {
+    super.key,
+    this.background = QC.glass,
+    this.foreground = QC.textSoft,
+    this.dot,
+    this.trailingIcon,
+  });
 
   final String text;
   final Color background;
@@ -132,36 +163,49 @@ class Chip2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: QC.glassBorder),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (dot != null) ...[
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              style: body(12.5, color: foreground, weight: FontWeight.w500),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: QC.glassBorder),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot != null) ...[
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          if (trailingIcon != null) ...[
-            const SizedBox(width: 4),
-            Icon(trailingIcon, size: 16, color: foreground),
-          ],
-        ]),
-      );
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            style: body(12.5, color: foreground, weight: FontWeight.w500),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
+        if (trailingIcon != null) ...[
+          const SizedBox(width: 4),
+          Icon(trailingIcon, size: 16, color: foreground),
+        ],
+      ],
+    ),
+  );
 }
 
 /// Handwritten accent, slightly tilted.
 class HandNote extends StatelessWidget {
-  const HandNote(this.text, {super.key, this.size = 26, this.color = QC.lime, this.angle = -0.12});
+  const HandNote(
+    this.text, {
+    super.key,
+    this.size = 26,
+    this.color = QC.lime,
+    this.angle = -0.12,
+  });
 
   final String text;
   final double size;
@@ -170,13 +214,23 @@ class HandNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
-        angle: angle,
-        child: Text(text, textAlign: TextAlign.center, style: hand(size, color: color)),
-      );
+    angle: angle,
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: hand(size, color: color),
+    ),
+  );
 }
 
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.name, required this.color, this.size = 44, this.ring});
+  const Avatar({
+    super.key,
+    required this.name,
+    required this.color,
+    this.size = 44,
+    this.ring,
+  });
 
   final String name;
   final Color color;
@@ -200,14 +254,21 @@ class Avatar extends StatelessWidget {
               ],
       ),
       alignment: Alignment.center,
-      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-          style: display(size * 0.4, color: fg)),
+      child: Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: display(size * 0.4, color: fg),
+      ),
     );
   }
 }
 
 class RoundIconButton extends StatelessWidget {
-  const RoundIconButton({super.key, required this.icon, required this.onPressed, required this.tooltip});
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+  });
 
   final IconData icon;
   final VoidCallback? onPressed;
@@ -215,15 +276,15 @@ class RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon, color: QC.text, size: 22),
-        style: IconButton.styleFrom(
-          fixedSize: const Size(48, 48),
-          backgroundColor: QC.glass,
-          side: const BorderSide(color: QC.glassBorder),
-        ),
-      );
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon, color: QC.text, size: 22),
+    style: IconButton.styleFrom(
+      fixedSize: const Size(48, 48),
+      backgroundColor: QC.glass,
+      side: const BorderSide(color: QC.glassBorder),
+    ),
+  );
 }
 
 class SectionHeader extends StatelessWidget {
@@ -233,14 +294,21 @@ class SectionHeader extends StatelessWidget {
   final String? trailing;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(title, style: display(17))),
-        if (trailing != null) Text(trailing!, style: body(13, color: QC.muted)),
-      ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Text(title, style: display(17))),
+      if (trailing != null) Text(trailing!, style: body(13, color: QC.muted)),
+    ],
+  );
 }
 
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.valueColor = QC.text});
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueColor = QC.text,
+  });
 
   final String label;
   final String value;
@@ -248,14 +316,19 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassCard(
-        radius: 20,
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: body(12, color: QC.muted)),
-          const SizedBox(height: 4),
-          FittedBox(child: Text(value, style: display(20, color: valueColor))),
-        ]),
-      );
+    radius: 20,
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: body(12, color: QC.muted)),
+        const SizedBox(height: 4),
+        FittedBox(
+          child: Text(value, style: display(20, color: valueColor)),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Pointy-top hexagon clip (castle emblems, rank badges).
@@ -267,21 +340,21 @@ class HexClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size s) => pointy
       ? (Path()
-        ..moveTo(s.width / 2, 0)
-        ..lineTo(s.width, s.height * 0.25)
-        ..lineTo(s.width, s.height * 0.75)
-        ..lineTo(s.width / 2, s.height)
-        ..lineTo(0, s.height * 0.75)
-        ..lineTo(0, s.height * 0.25)
-        ..close())
+          ..moveTo(s.width / 2, 0)
+          ..lineTo(s.width, s.height * 0.25)
+          ..lineTo(s.width, s.height * 0.75)
+          ..lineTo(s.width / 2, s.height)
+          ..lineTo(0, s.height * 0.75)
+          ..lineTo(0, s.height * 0.25)
+          ..close())
       : (Path()
-        ..moveTo(s.width / 2, 0)
-        ..lineTo(s.width, s.height * 0.18)
-        ..lineTo(s.width, s.height * 0.62)
-        ..lineTo(s.width / 2, s.height)
-        ..lineTo(0, s.height * 0.62)
-        ..lineTo(0, s.height * 0.18)
-        ..close());
+          ..moveTo(s.width / 2, 0)
+          ..lineTo(s.width, s.height * 0.18)
+          ..lineTo(s.width, s.height * 0.62)
+          ..lineTo(s.width / 2, s.height)
+          ..lineTo(0, s.height * 0.62)
+          ..lineTo(0, s.height * 0.18)
+          ..close());
 
   @override
   bool shouldReclip(covariant HexClipper old) => old.pointy != pointy;
@@ -312,22 +385,30 @@ class HexBlock extends StatelessWidget {
     return SizedBox(
       width: width,
       height: h + depth,
-      child: Stack(children: [
-        Positioned(
-          top: depth,
-          child: ClipPath(clipper: const HexClipper(), child: Container(width: width, height: h, color: side)),
-        ),
-        ClipPath(
-          clipper: const HexClipper(),
-          child: Container(
-            width: width,
-            height: h,
-            decoration: BoxDecoration(color: gradient == null ? top : null, gradient: gradient),
-            alignment: Alignment.center,
-            child: child,
+      child: Stack(
+        children: [
+          Positioned(
+            top: depth,
+            child: ClipPath(
+              clipper: const HexClipper(),
+              child: Container(width: width, height: h, color: side),
+            ),
           ),
-        ),
-      ]),
+          ClipPath(
+            clipper: const HexClipper(),
+            child: Container(
+              width: width,
+              height: h,
+              decoration: BoxDecoration(
+                color: gradient == null ? top : null,
+                gradient: gradient,
+              ),
+              alignment: Alignment.center,
+              child: child,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -352,7 +433,13 @@ class RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 12;
     canvas.drawCircle(c, r, bg);
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -pi / 2, 2 * pi * progress.clamp(0, 1), false, fg);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -pi / 2,
+      2 * pi * progress.clamp(0, 1),
+      false,
+      fg,
+    );
   }
 
   @override
@@ -364,7 +451,9 @@ class ContourBackground extends StatelessWidget {
   const ContourBackground({super.key});
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(painter: _ContourPainter(), size: Size.infinite));
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(painter: _ContourPainter(), size: Size.infinite),
+  );
 }
 
 class _ContourPainter extends CustomPainter {
@@ -377,8 +466,22 @@ class _ContourPainter extends CustomPainter {
     for (final y in [0.05, 0.11, 0.18, 0.56, 0.63, 0.83, 0.9]) {
       final yy = size.height * y;
       final path = Path()..moveTo(-10, yy);
-      path.cubicTo(size.width * 0.2, yy - 40, size.width * 0.38, yy + 50, size.width * 0.62, yy);
-      path.cubicTo(size.width * 0.8, yy - 35, size.width * 0.95, yy - 10, size.width + 10, yy + 5);
+      path.cubicTo(
+        size.width * 0.2,
+        yy - 40,
+        size.width * 0.38,
+        yy + 50,
+        size.width * 0.62,
+        yy,
+      );
+      path.cubicTo(
+        size.width * 0.8,
+        yy - 35,
+        size.width * 0.95,
+        yy - 10,
+        size.width + 10,
+        yy + 5,
+      );
       canvas.drawPath(path, p);
     }
   }
@@ -389,7 +492,12 @@ class _ContourPainter extends CustomPainter {
 
 /// Pulsing target ring placed on the attacked castle.
 class PulseRing extends StatefulWidget {
-  const PulseRing({super.key, this.width = 92, this.height = 46, this.color = QC.lime});
+  const PulseRing({
+    super.key,
+    this.width = 92,
+    this.height = 46,
+    this.color = QC.lime,
+  });
 
   final double width;
   final double height;
@@ -399,9 +507,12 @@ class PulseRing extends StatefulWidget {
   State<PulseRing> createState() => _PulseRingState();
 }
 
-class _PulseRingState extends State<PulseRing> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat();
+class _PulseRingState extends State<PulseRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
 
   @override
   void dispose() {
@@ -411,35 +522,42 @@ class _PulseRingState extends State<PulseRing> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, child) => Stack(
-            clipBehavior: Clip.none,
-            children: [0.0, 0.5].map((offset) {
-              final t = (_c.value + offset) % 1;
-              return Transform.scale(
-                scale: 0.6 + t * 0.9,
-                child: Opacity(
-                  opacity: 1 - t,
-                  child: Container(
-                    width: widget.width,
-                    height: widget.height,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: widget.color, width: 3),
-                      borderRadius: BorderRadius.all(Radius.elliptical(widget.width / 2, widget.height / 2)),
-                    ),
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Stack(
+        clipBehavior: Clip.none,
+        children: [0.0, 0.5].map((offset) {
+          final t = (_c.value + offset) % 1;
+          return Transform.scale(
+            scale: 0.6 + t * 0.9,
+            child: Opacity(
+              opacity: 1 - t,
+              child: Container(
+                width: widget.width,
+                height: widget.height,
+                decoration: BoxDecoration(
+                  border: Border.all(color: widget.color, width: 3),
+                  borderRadius: BorderRadius.all(
+                    Radius.elliptical(widget.width / 2, widget.height / 2),
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-        ),
-      );
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    ),
+  );
 }
 
 /// Gentle up-and-down float.
 class Bob extends StatefulWidget {
-  const Bob({super.key, required this.child, this.distance = 6, this.ms = 2000});
+  const Bob({
+    super.key,
+    required this.child,
+    this.distance = 6,
+    this.ms = 2000,
+  });
 
   final Widget child;
   final double distance;
@@ -450,8 +568,10 @@ class Bob extends StatefulWidget {
 }
 
 class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms))..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.ms),
+  )..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -461,18 +581,27 @@ class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, child) => Transform.translate(
-          offset: Offset(0, -widget.distance * Curves.easeInOut.transform(_c.value)),
-          child: child,
-        ),
-        child: widget.child,
-      );
+    animation: _c,
+    builder: (_, child) => Transform.translate(
+      offset: Offset(
+        0,
+        -widget.distance * Curves.easeInOut.transform(_c.value),
+      ),
+      child: child,
+    ),
+    child: widget.child,
+  );
 }
 
 /// Tilted lime ribbon with repeated bold text.
 class Ribbon extends StatelessWidget {
-  const Ribbon({super.key, required this.text, this.angle = -0.1, this.color = QC.lime, this.textColor = QC.bg});
+  const Ribbon({
+    super.key,
+    required this.text,
+    this.angle = -0.1,
+    this.color = QC.lime,
+    this.textColor = QC.bg,
+  });
 
   final String text;
   final double angle;
@@ -481,47 +610,236 @@ class Ribbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
-        angle: angle,
-        child: OverflowBox(
-          maxWidth: 700,
-          child: Container(
-            width: 700,
-            height: 44,
-            color: color,
-            alignment: Alignment.center,
-            child: Text(
-              List.filled(4, text).join('  /  '),
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              softWrap: false,
-              style: display(16, color: textColor, letterSpacing: 1.5),
-            ),
-          ),
+    angle: angle,
+    child: OverflowBox(
+      maxWidth: 700,
+      child: Container(
+        width: 700,
+        height: 44,
+        color: color,
+        alignment: Alignment.center,
+        child: Text(
+          List.filled(4, text).join('  /  '),
+          maxLines: 1,
+          overflow: TextOverflow.clip,
+          softWrap: false,
+          style: display(16, color: textColor, letterSpacing: 1.5),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 String km(double v) => v.toStringAsFixed(v >= 100 ? 1 : 2);
 
 /// Runs a server action with a small blocking spinner. Shows the error as a
 /// snackbar and returns null if it fails.
-Future<T?> runWithSpinner<T>(BuildContext context, Future<T> Function() action, {String? success}) async {
+Future<T?> runWithSpinner<T>(
+  BuildContext context,
+  Future<T> Function() action, {
+  String? success,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final nav = Navigator.of(context, rootNavigator: true);
   var open = true;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const Center(child: CircularProgressIndicator(color: QC.lime)),
+    builder: (_) =>
+        const Center(child: CircularProgressIndicator(color: QC.lime)),
   ).whenComplete(() => open = false);
   try {
     final result = await action();
     if (open) nav.pop();
-    if (success != null) messenger.showSnackBar(SnackBar(content: Text(success)));
+    if (success != null)
+      messenger.showSnackBar(SnackBar(content: Text(success)));
     return result;
   } catch (e) {
     if (open) nav.pop();
-    messenger.showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    messenger.showSnackBar(
+      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+    );
     return null;
+  }
+}
+
+/// Grey placeholder block that gently pulses while real data loads.
+/// Stays still when the system "reduce motion" setting is on.
+class Skeleton extends StatefulWidget {
+  const Skeleton({
+    super.key,
+    this.width,
+    required this.height,
+    this.radius = 16,
+  });
+
+  final double? width;
+  final double height;
+  final double radius;
+
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: Color.lerp(QC.surface, QC.surface2, _c.value),
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Placeholder shaped like the home screen, shown while the first data loads.
+class HomeSkeleton extends StatelessWidget {
+  const HomeSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    bottom: false,
+    child: Semantics(
+      label: 'Loading',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+        children: [
+          Row(
+            children: [
+              const Skeleton(width: 46, height: 46, radius: 23),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Skeleton(width: 110, height: 12, radius: 6),
+                    SizedBox(height: 8),
+                    Skeleton(width: 160, height: 18, radius: 8),
+                  ],
+                ),
+              ),
+              const Skeleton(width: 78, height: 32, radius: 16),
+            ],
+          ),
+          const SizedBox(height: 30),
+          const Skeleton(width: 140, height: 12, radius: 6),
+          const SizedBox(height: 12),
+          const Skeleton(width: 220, height: 84, radius: 20),
+          const SizedBox(height: 16),
+          const Skeleton(height: 30, radius: 15),
+          const SizedBox(height: 28),
+          const Row(
+            children: [
+              Expanded(child: Skeleton(height: 70, radius: 20)),
+              SizedBox(width: 8),
+              Expanded(child: Skeleton(height: 70, radius: 20)),
+              SizedBox(width: 8),
+              Expanded(child: Skeleton(height: 70, radius: 20)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Skeleton(height: 120, radius: 24),
+          const SizedBox(height: 12),
+          const Skeleton(height: 172, radius: 30),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Placeholder rows for the neighbouring-castles list.
+class RivalSkeletons extends StatelessWidget {
+  const RivalSkeletons({super.key, this.count = 3});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < count; i++)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Skeleton(height: 66, radius: 20),
+        ),
+    ],
+  );
+}
+
+/// UZ / RU / EN pills.
+class LanguageSwitcher extends StatelessWidget {
+  const LanguageSwitcher({super.key});
+
+  static const _labels = {'uz': "O'zbekcha", 'ru': 'Русский', 'en': 'English'};
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = context.watch<AppLang>();
+    return Row(
+      children: [
+        for (final code in supportedLangs) ...[
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: lang.code == code,
+              label: _labels[code],
+              child: GestureDetector(
+                onTap: () => lang.set(code),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: lang.code == code ? QC.lime : QC.glass,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: lang.code == code ? QC.lime : QC.glassBorder,
+                    ),
+                  ),
+                  child: Text(
+                    _labels[code]!,
+                    style: body(
+                      13,
+                      weight: FontWeight.w700,
+                      color: lang.code == code ? QC.bg : QC.textSoft,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (code != supportedLangs.last) const SizedBox(width: 8),
+        ],
+      ],
+    );
   }
 }

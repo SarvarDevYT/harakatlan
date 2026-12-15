@@ -5,18 +5,13 @@ import 'package:provider/provider.dart';
 
 import '../game/game_state.dart';
 import '../game/models.dart';
+import '../l10n/app_lang.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/daily_battle_card.dart';
 import 'attack_result_screen.dart';
 import 'food_scanner_screen.dart';
 import 'inbox_screen.dart';
-
-const _months = [
-  'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
-  'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'
-];
-const _weekdays = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.goTo});
@@ -42,16 +37,22 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${_weekdays[now.weekday - 1]}, ${now.day}-${_months[now.month - 1]}',
+                  Text(
+                      context.t('cal.date', {
+                        'weekday': context.tList('cal.weekdays')[now.weekday - 1],
+                        'day': now.day,
+                        'month': context.tList('cal.months')[now.month - 1],
+                      }),
                       style: body(13, color: QC.muted)),
-                  Text('Salom, ${g.playerName}', style: display(20), overflow: TextOverflow.ellipsis),
+                  Text(context.t('home.hello', {'name': g.playerName}),
+                      style: display(20), overflow: TextOverflow.ellipsis),
                 ]),
               ),
               if (g.streak > 0) ...[
                 Chip2('🔥 ${g.streak}', foreground: QC.orange),
                 const SizedBox(width: 8),
               ],
-              Chip2('Hujum ${g.attacksLeft}/${GameState.maxAttacksPerDay}', dot: QC.lime),
+              Chip2(context.t('home.attacks', {'a': g.attacksLeft, 'b': GameState.maxAttacksPerDay}), dot: QC.lime),
               const SizedBox(width: 8),
               const InboxBell(),
             ]),
@@ -60,7 +61,7 @@ class HomeScreen extends StatelessWidget {
               _StreakReward(bombs: g.streakBombsReady, streak: g.streak),
             ],
             const SizedBox(height: 26),
-            Text('BUGUN YURDINGIZ', style: body(13, color: QC.muted, weight: FontWeight.w500).copyWith(letterSpacing: 1.2)),
+            Text(context.t('home.today'), style: body(13, color: QC.muted, weight: FontWeight.w500).copyWith(letterSpacing: 1.2)),
             Stack(clipBehavior: Clip.none, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(km(g.todayKm), style: display(100, height: 0.95, letterSpacing: -4)),
@@ -73,14 +74,14 @@ class HomeScreen extends StatelessWidget {
               Positioned(
                 right: 0,
                 top: -4,
-                child: HandNote(progress >= 1 ? 'maqsad\nbajarildi!' : "zo'r\nketyapsiz!", size: 28),
+                child: HandNote(context.t(progress >= 1 ? 'home.goalDone' : 'home.keepGoing'), size: 28),
               ),
             ]),
             const SizedBox(height: 14),
             Row(children: [
               Expanded(
                 child: Semantics(
-                  label: 'Kunlik maqsadning ${(progress * 100).round()} foizi',
+                  label: context.t('home.goalSemantics', {'p': (progress * 100).round()}),
                   child: Container(
                     height: 30,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -107,18 +108,18 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text('${GameState.dailyGoalKm.toStringAsFixed(0)} km maqsad', style: body(13, color: QC.textSoft)),
+              Text(context.t('home.goal', {'km': GameState.dailyGoalKm.toStringAsFixed(0)}), style: body(13, color: QC.textSoft)),
             ]),
-            const SizedBox(
+            SizedBox(
               height: 92,
-              child: Center(child: Ribbon(text: 'HAR QADAM · YANGI HUDUD', angle: -0.08)),
+              child: Center(child: Ribbon(text: context.t('home.ribbon'), angle: -0.08)),
             ),
             Row(children: [
-              Expanded(child: StatTile(label: 'Qadamlar', value: '${g.todaySteps}')),
+              Expanded(child: StatTile(label: context.t('home.steps'), value: '${g.todaySteps}')),
               const SizedBox(width: 8),
-              Expanded(child: StatTile(label: 'Kuch', value: '${g.power.toStringAsFixed(1)} km')),
+              Expanded(child: StatTile(label: context.t('home.power'), value: '${g.power.toStringAsFixed(1)} km')),
               const SizedBox(width: 8),
-              Expanded(child: StatTile(label: 'Jami', value: '${g.totalKm.toStringAsFixed(1)} km', valueColor: QC.lime)),
+              Expanded(child: StatTile(label: context.t('home.total'), value: '${g.totalKm.toStringAsFixed(1)} km', valueColor: QC.lime)),
             ]),
             const SizedBox(height: 8),
             // Qo'shin holati (Piyoda, Otliq, Kamonchi)
@@ -128,11 +129,11 @@ class HomeScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  Text("🛡️ ${g.infantry} piyoda", style: body(12, color: QC.textSoft, weight: FontWeight.w600)),
+                  Text("🛡️ ${context.t('home.infantry', {'n': g.infantry})}", style: body(12, color: QC.textSoft, weight: FontWeight.w600)),
                   Container(width: 1, height: 16, color: QC.outline),
-                  Text("🐎 ${g.cavalry} otliq", style: body(12, color: QC.textSoft, weight: FontWeight.w600)),
+                  Text("🐎 ${context.t('home.cavalry', {'n': g.cavalry})}", style: body(12, color: QC.textSoft, weight: FontWeight.w600)),
                   Container(width: 1, height: 16, color: QC.outline),
-                  Text("🏹 ${g.archers} kamonchi", style: body(12, color: QC.lime, weight: FontWeight.w600)),
+                  Text("🏹 ${context.t('home.archers', {'n': g.archers})}", style: body(12, color: QC.lime, weight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -174,7 +175,7 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text("AI Taom Skaneri", style: body(15, weight: FontWeight.w700, color: QC.text)),
+                        Text(context.t('home.scannerTitle'), style: body(15, weight: FontWeight.w700, color: QC.text)),
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -183,7 +184,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ]),
                       const SizedBox(height: 2),
-                      Text("Suratga oling va kaloriya/makrolarni aniqlang", style: body(12, color: QC.muted)),
+                      Text(context.t('home.scannerSub'), style: body(12, color: QC.muted)),
                     ]),
                   ),
                   const Icon(Icons.arrow_forward_ios_rounded, color: QC.lime, size: 16),
@@ -191,7 +192,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            SectionHeader("Qo'shni qal'alar", trailing: 'Kuchingiz ${g.power.toStringAsFixed(1)} km'),
+            SectionHeader(context.t('home.neighbors'), trailing: context.t('home.yourPower', {'n': g.power.toStringAsFixed(1)})),
             const SizedBox(height: 10),
             const _RivalsList(),
             if ((g.stepSensorMissing || kDebugMode) && !g.online) ...[
@@ -267,12 +268,12 @@ class _BuildCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text("qal'ang o'smoqda", style: hand(24, color: QC.bg)),
+            Text(context.t('home.castleGrowing'), style: hand(24, color: QC.bg)),
             const SizedBox(height: 4),
             SizedBox(
               width: 190,
               child: Text(
-                pending > 0 ? '$pending ta yangi katak tayyor' : 'Yuring — har km yangi katak',
+                pending > 0 ? context.t('home.tilesReady', {'n': pending}) : context.t('home.tilesIdle'),
                 style: display(23, color: QC.bg, height: 1.1),
               ),
             ),
@@ -281,7 +282,7 @@ class _BuildCard extends StatelessWidget {
               onPressed: onTap,
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: Text('Hududni qurish', style: body(15, weight: FontWeight.w700, color: QC.lime)),
+              label: Text(context.t('home.build'), style: body(15, weight: FontWeight.w700, color: QC.lime)),
               style: FilledButton.styleFrom(
                 backgroundColor: QC.bg,
                 foregroundColor: QC.lime,
@@ -312,11 +313,11 @@ class _RivalsListState extends State<_RivalsList> {
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
     final rivals = g.rivals;
+    if (g.rivalsLoading) return const RivalSkeletons();
     if (rivals.isEmpty) {
       return GlassCard(
         radius: 20,
-        child: Text("Hozircha yaqin atrofda raqib yo'q. Yuring — qo'shnilar paydo bo'ladi.",
-            style: body(13, color: QC.muted)),
+        child: Text(context.t('rival.none'), style: body(13, color: QC.muted)),
       );
     }
     final shown = _all ? rivals : rivals.take(_preview).toList();
@@ -336,8 +337,11 @@ class _RivalsListState extends State<_RivalsList> {
                   Text(r.name, style: body(15, weight: FontWeight.w600), overflow: TextOverflow.ellipsis),
                   Text(
                     r.isFlagged
-                        ? "Bayrog'ingiz ostida"
-                        : 'Kuch ${r.power.toStringAsFixed(1)} · ${stronger ? 'siz kuchliroqsiz' : 'hozircha kuchliroq'}',
+                        ? context.t('rival.flagged')
+                        : context.t('rival.status', {
+                            'p': r.power.toStringAsFixed(1),
+                            's': context.t(stronger ? 'rival.stronger' : 'rival.weaker'),
+                          }),
                     style: body(13, color: QC.muted),
                   ),
                 ]),
@@ -354,7 +358,7 @@ class _RivalsListState extends State<_RivalsList> {
                   foregroundColor: stronger ? QC.bg : QC.textSoft,
                   minimumSize: const Size(0, 44),
                 ),
-                child: Text('Hujum', style: body(14, weight: FontWeight.w700, color: stronger ? QC.bg : QC.textSoft)),
+                child: Text(context.t('rival.attack'), style: body(14, weight: FontWeight.w700, color: stronger ? QC.bg : QC.textSoft)),
               ),
             ]),
           ),
@@ -363,7 +367,7 @@ class _RivalsListState extends State<_RivalsList> {
       if (rivals.length > _preview)
         TextButton(
           onPressed: () => setState(() => _all = !_all),
-          child: Text(_all ? 'Kamroq ko\'rsatish' : 'Yana ${rivals.length - _preview} ta',
+          child: Text(_all ? context.t('rival.less') : context.t('rival.more', {'n': rivals.length - _preview}),
               style: body(14, color: QC.lime, weight: FontWeight.w600)),
         ),
     ]);
@@ -386,7 +390,7 @@ class _StreakReward extends StatelessWidget {
             HapticFeedback.mediumImpact();
             final won = await runWithSpinner(context, () => context.read<GameState>().claimStreak());
             if (won != null && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('+$won bomba olindi!')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.read<AppLang>().t('reward.bombs', {'n': won}))));
             }
           },
           child: Container(
@@ -400,11 +404,11 @@ class _StreakReward extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('$streak kunlik seriya!', style: body(15, weight: FontWeight.w700)),
-                  Text('Sovg\'a tayyor: $bombs bomba', style: body(13, color: QC.orange)),
+                  Text(context.t('streak.title', {'n': streak}), style: body(15, weight: FontWeight.w700)),
+                  Text(context.t('streak.ready', {'n': bombs}), style: body(13, color: QC.orange)),
                 ]),
               ),
-              Text('Olish', style: body(14, color: QC.orange, weight: FontWeight.w700)),
+              Text(context.t('streak.claim'), style: body(14, color: QC.orange, weight: FontWeight.w700)),
               const Icon(Icons.chevron_right_rounded, color: QC.orange),
             ]),
           ),
@@ -425,18 +429,18 @@ class _QuestsCard extends StatelessWidget {
       color: QC.surface,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SectionHeader('Haftalik vazifalar', trailing: 'Dushanba yangilanadi'),
+        SectionHeader(context.t('quests.title'), trailing: context.t('quests.resets')),
         const SizedBox(height: 8),
         ...quests.map((q) {
           final ready = q.done && !q.claimed;
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Semantics(
-              label: '${q.title}: ${_fmt(q.progress)} / ${_fmt(q.target)} ${q.unit}',
+              label: '${context.t('quest.${q.id}')}: ${_fmt(q.progress)} / ${_fmt(q.target)} ${context.t('quest.unit.${q.id}')}',
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(q.title,
+                    Text(context.t('quest.${q.id}'),
                         style: body(14,
                             weight: FontWeight.w600, color: q.claimed ? QC.muted : QC.text)),
                     const SizedBox(height: 6),
@@ -450,7 +454,7 @@ class _QuestsCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('${_fmt(q.progress)} / ${_fmt(q.target)} ${q.unit}',
+                    Text('${_fmt(q.progress)} / ${_fmt(q.target)} ${context.t('quest.unit.${q.id}')}',
                         style: body(12, color: QC.muted)),
                   ]),
                 ),
@@ -466,7 +470,7 @@ class _QuestsCard extends StatelessWidget {
                                 context, () => context.read<GameState>().claimQuest(q));
                             if (won != null && context.mounted) {
                               ScaffoldMessenger.of(context)
-                                  .showSnackBar(SnackBar(content: Text('+$won bomba olindi!')));
+                                  .showSnackBar(SnackBar(content: Text(context.read<AppLang>().t('reward.bombs', {'n': won}))));
                             }
                           }
                         : null,
