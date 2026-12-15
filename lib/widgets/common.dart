@@ -651,8 +651,9 @@ Future<T?> runWithSpinner<T>(
   try {
     final result = await action();
     if (open) nav.pop();
-    if (success != null)
+    if (success != null) {
       messenger.showSnackBar(SnackBar(content: Text(success)));
+    }
     return result;
   } catch (e) {
     if (open) nav.pop();
