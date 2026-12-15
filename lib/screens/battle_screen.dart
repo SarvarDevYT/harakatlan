@@ -7,6 +7,7 @@ import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/castle.dart';
 import 'attack_result_screen.dart';
+import '../l10n/app_lang.dart';
 
 /// The fight itself, animated: your soldiers and cavalry charge the enemy
 /// castle, bombs fly, defenders fall, then the result appears.
@@ -121,10 +122,10 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Column(children: [
                     Row(children: [
-                      Expanded(child: _PowerLabel(name: 'Siz', power: r.myPower, color: QC.lime)),
+                      Expanded(child: _PowerLabel(name: context.t('attack.you'), power: r.myPower, color: QC.lime)),
                       Transform.scale(
                         scale: Curves.elasticOut.transform((t / 0.15).clamp(0.0, 1.0)),
-                        child: Text('JANG!', style: display(30, color: QC.text, letterSpacing: 2)),
+                        child: Text(context.t('battle.fight'), style: display(30, color: QC.text, letterSpacing: 2)),
                       ),
                       Expanded(
                         child: _PowerLabel(name: r.rivalName, power: r.rivalPower, color: r.rivalColor, alignEnd: true),
@@ -147,7 +148,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                           border: Border.all(color: QC.bg, width: 3),
                           boxShadow: const [BoxShadow(color: QC.bg, offset: Offset(0, 6))],
                         ),
-                        child: Text(r.won ? "QAL'A OLINDI!" : 'HUJUM QAYTARILDI',
+                        child: Text(context.t(r.won ? 'battle.taken' : 'battle.repelled'),
                             style: display(28, color: QC.bg, letterSpacing: 0.5)),
                       ),
                     ),
@@ -158,7 +159,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                 bottom: 16 + MediaQuery.paddingOf(context).bottom,
                 child: TextButton(
                   onPressed: _finish,
-                  child: Text("O'tkazib yuborish", style: body(14, color: QC.textSoft)),
+                  child: Text(context.t('battle.skip'), style: body(14, color: QC.textSoft)),
                 ),
               ),
             ]);
@@ -182,7 +183,7 @@ class _PowerLabel extends StatelessWidget {
         crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Text(name, style: body(13, color: QC.textSoft), overflow: TextOverflow.ellipsis),
-          Text('${power.round()} kuch', style: display(20, color: color)),
+          Text(context.t('battle.powerLabel', {'n': power.round()}), style: display(20, color: color)),
         ],
       );
 }

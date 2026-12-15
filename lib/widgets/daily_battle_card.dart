@@ -9,6 +9,7 @@ import '../screens/battle_screen.dart';
 import '../screens/loot_box_dialog.dart';
 import '../theme.dart';
 import 'common.dart';
+import '../l10n/app_lang.dart';
 
 class DailyBattleCard extends StatefulWidget {
   const DailyBattleCard({super.key});
@@ -37,7 +38,7 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
   }
 
   String _formatDuration(Duration d) {
-    if (d.isNegative || d == Duration.zero) return 'Hozir';
+    if (d.isNegative || d == Duration.zero) return context.read<AppLang>().t('duel.now');
     final h = d.inHours.toString().padLeft(2, '0');
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
@@ -114,14 +115,14 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.flash_on_rounded, size: 14, color: QC.bg),
               const SizedBox(width: 4),
-              Text('KUNLIK DUEL · PUBG BATTLE',
+              Text(context.t('duel.title'),
                   style: body(11, color: QC.bg, weight: FontWeight.w800)),
             ]),
           ),
           const Spacer(),
           if (!battle.completed)
             Chip2(
-              isOpen ? '19:00 OCHILDI' : '19:00 DA OCHILADI',
+              context.t(isOpen ? 'duel.open' : 'duel.opensAt'),
               foreground: isOpen ? QC.lime : QC.orange,
               background: const Color(0x33000000),
             ),
@@ -144,7 +145,7 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
               Text(battle.bossName, style: display(18, color: QC.text)),
               const SizedBox(height: 2),
               Text(
-                'Dushman kuchi: $bossPower · Siz: $myPower',
+                context.t('duel.power', {'boss': bossPower, 'me': myPower}),
                 style: body(13, color: myPower >= bossPower ? QC.lime : QC.red, weight: FontWeight.w600),
               ),
             ]),
@@ -165,7 +166,7 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    "Jangga ${_formatDuration(timeLeft)} qoldi. Ungacha ko'proq yuring va qo'shiningizni to'ldiring!",
+                    context.t('duel.wait', {'t': _formatDuration(timeLeft)}),
                     style: body(12.5, color: QC.textSoft),
                   ),
                 ),
@@ -175,7 +176,7 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
             FilledButton.icon(
               onPressed: null,
               icon: const Icon(Icons.lock_rounded, size: 18),
-              label: Text("19:00 da ochiladi (${_formatDuration(timeLeft)})",
+              label: Text(context.t('duel.btnWait', {'t': _formatDuration(timeLeft)}),
                   style: body(14, weight: FontWeight.w700)),
               style: FilledButton.styleFrom(
                 disabledBackgroundColor: const Color(0x33FFFFFF),
@@ -187,13 +188,13 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
               const SizedBox(height: 4),
               TextButton(
                 onPressed: () => setState(() => _forceOpenForTesting = true),
-                child: Text('Sinov: 19:00 deb ochish', style: body(11, color: QC.muted)),
+                child: Text(context.t('duel.debugOpen'), style: body(11, color: QC.muted)),
               ),
             ],
           ] else ...[
             // 19:00 dan keyin: Hujum qilish ochiq!
             LimeButton(
-              label: 'Hujum qilish (Duelga kirishish)',
+              label: context.t('duel.attack'),
               icon: Icons.sports_kabaddi_rounded,
               background: QC.red,
               foreground: Colors.white,
@@ -205,13 +206,13 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
           Row(children: [
             const Icon(Icons.emoji_events_rounded, color: QC.gold, size: 24),
             const SizedBox(width: 8),
-            Text("Bugungi dushman tor-mor etildi!",
+            Text(context.t('duel.won'),
                 style: body(14, color: QC.gold, weight: FontWeight.w700)),
           ]),
           const SizedBox(height: 10),
           if (!battle.rewardClaimed)
             LimeButton(
-              label: 'Sovrinni tanlash / Qutini ochish',
+              label: context.t('duel.openBox'),
               icon: Icons.card_giftcard_rounded,
               background: QC.gold,
               foreground: QC.bg,
@@ -225,16 +226,16 @@ class _DailyBattleCardState extends State<DailyBattleCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
               alignment: Alignment.center,
-              child: Text("✓ Sovg'a qabul qilindi",
+              child: Text(context.t('duel.prizeDone'),
                   style: body(13, color: QC.lime, weight: FontWeight.w600)),
             ),
         ] else ...[
           // Yutqazildi
-          Text("Hujum qaytarildi. Qo'shinni ko'paytirib qayta urining!",
+          Text(context.t('duel.lost'),
               style: body(13, color: QC.red)),
           const SizedBox(height: 10),
           LimeButton(
-            label: 'Qayta urinish',
+            label: context.t('duel.retry'),
             icon: Icons.replay_rounded,
             background: QC.surface2,
             foreground: QC.text,

@@ -5,6 +5,7 @@ import '../game/game_state.dart';
 import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../l10n/app_lang.dart';
 
 /// Full-screen list of "you were attacked" messages from the server.
 class InboxScreen extends StatefulWidget {
@@ -36,10 +37,10 @@ class _InboxScreenState extends State<InboxScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
               child: Row(children: [
-                Expanded(child: Text('Bildirishnomalar', style: display(26))),
+                Expanded(child: Text(context.t('inbox.title'), style: display(26))),
                 RoundIconButton(
                   icon: Icons.close_rounded,
-                  tooltip: 'Yopish',
+                  tooltip: context.t('common.close'),
                   onPressed: () => Navigator.pop(context),
                 ),
               ]),
@@ -56,9 +57,9 @@ class _InboxScreenState extends State<InboxScreen> {
                       child: const Icon(Icons.shield_outlined, size: 36, color: QC.muted),
                     ),
                     const SizedBox(height: 16),
-                    Text("Hech qanday hujum bo'lmagan", style: body(16, color: QC.muted)),
+                    Text(context.t('inbox.empty'), style: body(16, color: QC.muted)),
                     const SizedBox(height: 6),
-                    Text("Qal'angiz xavfsiz!", style: hand(22)),
+                    Text(context.t('inbox.safe'), style: hand(22)),
                   ]),
                 ),
               )
@@ -90,10 +91,10 @@ class _InboxCard extends StatelessWidget {
     final won = item.attacked; // "attacked" = we lost
     final icon = won ? Icons.local_fire_department_rounded : Icons.shield_rounded;
     final color = won ? QC.red : QC.lime;
-    final title = won ? "Qal'angizga hujum bo'ldi!" : "Hujum qaytarildi!";
+    final title = context.t(won ? 'inbox.attacked' : 'inbox.repelled');
     final sub = won
-        ? "${item.by} hujum qildi · mudofaa −${item.defenseLost} · ${item.soldiersLost} askar yo'qoldi"
-        : "${item.by} hujum qildi, lekin qal'angiz ushlab qoldi";
+        ? context.t('inbox.bodyLost', {'by': item.by, 'd': item.defenseLost, 's': item.soldiersLost})
+        : context.t('inbox.bodyHeld', {'by': item.by});
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

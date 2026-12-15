@@ -5,6 +5,7 @@ import '../game/game_state.dart';
 import '../game/models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../l10n/app_lang.dart';
 
 class SeasonScreen extends StatefulWidget {
   const SeasonScreen({super.key});
@@ -54,10 +55,10 @@ class _SeasonScreenState extends State<SeasonScreen> with SingleTickerProviderSt
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               Row(children: [
-                RoundIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Orqaga', onPressed: () => Navigator.pop(context)),
+                RoundIconButton(icon: Icons.arrow_back_rounded, tooltip: context.t('common.back'), onPressed: () => Navigator.pop(context)),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Mavsum ${now.month}', style: display(28))),
-                Chip2('$daysLeft kun qoldi'),
+                Expanded(child: Text(context.t('season.title', {'n': now.month}), style: display(28))),
+                Chip2(context.t('season.daysLeft', {'n': daysLeft})),
               ]),
               SizedBox(
                 height: 200,
@@ -88,7 +89,7 @@ class _SeasonScreenState extends State<SeasonScreen> with SingleTickerProviderSt
                     Positioned(
                       right: 0,
                       bottom: 30,
-                      child: HandNote('${next.label.toLowerCase()}ga\noz qoldi!', color: tier.color, size: 24),
+                      child: HandNote(context.t('season.almost', {'rank': next.label.toLowerCase()}), color: tier.color, size: 24),
                     ),
                 ]),
               ),
@@ -97,8 +98,8 @@ class _SeasonScreenState extends State<SeasonScreen> with SingleTickerProviderSt
               Center(
                 child: Text(
                   next == null
-                      ? "Qal'a Lv ${g.castleLevel} · ${g.rankPoints} RP · eng yuqori rank!"
-                      : "Qal'a Lv ${g.castleLevel} · ${g.rankPoints} / ${next.minPoints} RP",
+                      ? context.t('season.castleTop', {'lv': g.castleLevel, 'rp': g.rankPoints})
+                      : context.t('season.castleNext', {'lv': g.castleLevel, 'rp': g.rankPoints, 'max': next.minPoints}),
                   style: body(13, color: QC.textSoft),
                 ),
               ),
@@ -110,7 +111,7 @@ class _SeasonScreenState extends State<SeasonScreen> with SingleTickerProviderSt
                   minHeight: 12,
                   backgroundColor: QC.surface2,
                   valueColor: AlwaysStoppedAnimation(tier.color),
-                  semanticsLabel: 'Keyingi rankgacha',
+                  semanticsLabel: context.t('season.toNext'),
                 ),
               ),
               const SizedBox(height: 18),
@@ -138,7 +139,7 @@ class _SeasonScreenState extends State<SeasonScreen> with SingleTickerProviderSt
                 }).toList(),
               ),
               const SizedBox(height: 24),
-              const SectionHeader("Mavsum sovg'alari", trailing: "qal'a va profil uchun"),
+              SectionHeader(context.t('season.rewards'), trailing: context.t('season.rewardsFor')),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 2,
@@ -203,13 +204,13 @@ class _RewardCard extends StatelessWidget {
               ? Container(
                   decoration: BoxDecoration(color: const Color(0x1FD4FF3F), borderRadius: BorderRadius.circular(999)),
                   alignment: Alignment.center,
-                  child: Text('Olingan', style: body(13, color: QC.lime, weight: FontWeight.w600)),
+                  child: Text(context.t('season.claimed'), style: body(13, color: QC.lime, weight: FontWeight.w600)),
                 )
               : unlocked
                   ? FilledButton(
-                      onPressed: () => runWithSpinner(context, () => g.claimReward(reward), success: '${reward.title} olindi!'),
+                      onPressed: () => runWithSpinner(context, () => g.claimReward(reward), success: context.t('season.rewardGot', {'title': reward.title})),
                       style: FilledButton.styleFrom(backgroundColor: c, foregroundColor: QC.bg, padding: EdgeInsets.zero),
-                      child: Text('Olish', style: body(13, color: QC.bg, weight: FontWeight.w700)),
+                      child: Text(context.t('streak.claim'), style: body(13, color: QC.bg, weight: FontWeight.w700)),
                     )
                   : Container(
                       decoration: BoxDecoration(color: QC.surface2, borderRadius: BorderRadius.circular(999)),
@@ -217,7 +218,7 @@ class _RewardCard extends StatelessWidget {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.lock_rounded, size: 13, color: QC.muted),
                         const SizedBox(width: 4),
-                        Text('${reward.unlock.label}da', style: body(12, color: QC.muted)),
+                        Text(context.t('season.unlockAt', {'tier': reward.unlock.label}), style: body(12, color: QC.muted)),
                       ]),
                     ),
         ),

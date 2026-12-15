@@ -531,4 +531,218 @@ const strings = <String, Map<String, String>>{
     'ru': 'Настроить позже',
     'en': 'Set up later',
   },
+
+  'terr.title': {'uz': 'Mening hududim', 'ru': 'Мои земли', 'en': 'My land'},
+  'terr.level': {'uz': '{n}-daraja', 'ru': 'Уровень {n}', 'en': 'Level {n}'},
+  'terr.toLevel': {
+    'uz': '{n}-darajaga o\'tish uchun',
+    'ru': 'До уровня {n}',
+    'en': 'To reach level {n}',
+  },
+  'terr.needMore': {
+    'uz': 'Yana {n} ta yangi katak kerak',
+    'ru': 'Нужно ещё клеток: {n}',
+    'en': '{n} more tiles needed',
+  },
+  'terr.readyLevel': {
+    'uz': 'Yangi darajaga tayyor!',
+    'ru': 'Готово к новому уровню!',
+    'en': 'Ready for the next level!',
+  },
+  'terr.tilesProgress': {
+    'uz': '{a} / {b} katak',
+    'ru': '{a} / {b} клеток',
+    'en': '{a} / {b} tiles',
+  },
+  'terr.own': {
+    'uz': 'O\'z hududingiz: {n} ta katak',
+    'ru': 'Ваша земля: {n} клеток',
+    'en': 'Your land: {n} tiles',
+  },
+  'terr.conqueredLegend': {
+    'uz': 'Bosib olingan: {n} ta katak',
+    'ru': 'Захвачено: {n} клеток',
+    'en': 'Conquered: {n} tiles',
+  },
+  'terr.defense': {'uz': 'Mudofaa', 'ru': 'Защита', 'en': 'Defence'},
+  'terr.wins': {'uz': 'G\'alabalar', 'ru': 'Победы', 'en': 'Wins'},
+  'terr.pending': {'uz': 'Kutmoqda', 'ru': 'Ожидает', 'en': 'Pending'},
+  'terr.place': {
+    'uz': '{n} ta yangi katakni joylash',
+    'ru': 'Разместить новых клеток: {n}',
+    'en': 'Place {n} new tiles',
+  },
+  'terr.walkMore': {
+    'uz': 'Yangi katak uchun yuring',
+    'ru': 'Идите, чтобы получить клетки',
+    'en': 'Walk to earn new tiles',
+  },
+  'terr.placed': {
+    'uz': '{n} ta katak hududingizga qo\'shildi!',
+    'ru': '{n} клеток добавлено на ваши земли!',
+    'en': '{n} tiles added to your land!',
+  },
+  'terr.note': {
+    'uz': 'O\'z yeringiz hech qachon yo\'qolmaydi. Hujumda faqat bosib olingan yer qo\'ldan qo\'lga o\'tadi.',
+    'ru': 'Ваша земля никогда не пропадает. В атаке переходят из рук в руки только захваченные земли.',
+    'en': 'Your own land is never lost. In attacks only conquered land changes hands.',
+  },
+  'inbox.title': {
+    'uz': 'Bildirishnomalar',
+    'ru': 'Уведомления',
+    'en': 'Notifications',
+  },
+  'inbox.empty': {
+    'uz': 'Hech qanday hujum bo\'lmagan',
+    'ru': 'Атак не было',
+    'en': 'No attacks yet',
+  },
+  'inbox.safe': {
+    'uz': 'Qal\'angiz xavfsiz!',
+    'ru': 'Ваша крепость в безопасности!',
+    'en': 'Your castle is safe!',
+  },
+  'inbox.attacked': {
+    'uz': 'Qal\'angizga hujum bo\'ldi!',
+    'ru': 'Вашу крепость атаковали!',
+    'en': 'Your castle was attacked!',
+  },
+  'inbox.repelled': {
+    'uz': 'Hujum qaytarildi!',
+    'ru': 'Атака отражена!',
+    'en': 'Attack repelled!',
+  },
+  'inbox.bodyLost': {
+    'uz': '{by} hujum qildi · mudofaa −{d} · {s} askar yo\'qoldi',
+    'ru': '{by} атаковал · защита −{d} · потеряно солдат: {s}',
+    'en': '{by} attacked · defence −{d} · {s} soldiers lost',
+  },
+  'inbox.bodyHeld': {
+    'uz': '{by} hujum qildi, lekin qal\'angiz ushlab qoldi',
+    'ru': '{by} атаковал, но ваша крепость устояла',
+    'en': '{by} attacked, but your castle held',
+  },
+  'common.back': {'uz': 'Orqaga', 'ru': 'Назад', 'en': 'Back'},
+  'season.title': {'uz': 'Mavsum {n}', 'ru': 'Сезон {n}', 'en': 'Season {n}'},
+  'season.daysLeft': {
+    'uz': '{n} kun qoldi',
+    'ru': 'Осталось дней: {n}',
+    'en': '{n} days left',
+  },
+  'season.almost': {
+    'uz': '{rank}ga\noz qoldi!',
+    'ru': 'почти\n{rank}!',
+    'en': 'almost\n{rank}!',
+  },
+  'season.castleTop': {
+    'uz': 'Qal\'a Lv {lv} · {rp} RP · eng yuqori rank!',
+    'ru': 'Крепость Lv {lv} · {rp} RP · высший ранг!',
+    'en': 'Castle Lv {lv} · {rp} RP · top rank!',
+  },
+  'season.castleNext': {
+    'uz': 'Qal\'a Lv {lv} · {rp} / {max} RP',
+    'ru': 'Крепость Lv {lv} · {rp} / {max} RP',
+    'en': 'Castle Lv {lv} · {rp} / {max} RP',
+  },
+  'season.toNext': {
+    'uz': 'Keyingi rankgacha',
+    'ru': 'До следующего ранга',
+    'en': 'To the next rank',
+  },
+  'season.rewards': {
+    'uz': 'Mavsum sovg\'alari',
+    'ru': 'Награды сезона',
+    'en': 'Season rewards',
+  },
+  'season.rewardsFor': {
+    'uz': 'qal\'a va profil uchun',
+    'ru': 'для крепости и профиля',
+    'en': 'for castle and profile',
+  },
+  'season.claimed': {'uz': 'Olingan', 'ru': 'Получено', 'en': 'Claimed'},
+  'season.rewardGot': {
+    'uz': '{title} olindi!',
+    'ru': '{title} получено!',
+    'en': '{title} claimed!',
+  },
+  'season.unlockAt': {
+    'uz': '{tier}da',
+    'ru': 'на ранге {tier}',
+    'en': 'at {tier}',
+  },
+  'duel.now': {'uz': 'Hozir', 'ru': 'Сейчас', 'en': 'Now'},
+  'duel.title': {
+    'uz': 'KUNLIK DUEL · PUBG BATTLE',
+    'ru': 'ЕЖЕДНЕВНАЯ ДУЭЛЬ · PUBG BATTLE',
+    'en': 'DAILY DUEL · PUBG BATTLE',
+  },
+  'duel.open': {
+    'uz': '19:00 OCHILDI',
+    'ru': '19:00 ОТКРЫТО',
+    'en': '19:00 OPEN',
+  },
+  'duel.opensAt': {
+    'uz': '19:00 DA OCHILADI',
+    'ru': 'ОТКРОЕТСЯ В 19:00',
+    'en': 'OPENS AT 19:00',
+  },
+  'duel.power': {
+    'uz': 'Dushman kuchi: {boss} · Siz: {me}',
+    'ru': 'Сила врага: {boss} · Вы: {me}',
+    'en': 'Enemy power: {boss} · You: {me}',
+  },
+  'duel.wait': {
+    'uz': 'Jangga {t} qoldi. Ungacha ko\'proq yuring va qo\'shiningizni to\'ldiring!',
+    'ru': 'До боя {t}. Идите больше и пополните армию!',
+    'en': '{t} until the fight. Walk more and build your army!',
+  },
+  'duel.btnWait': {
+    'uz': '19:00 da ochiladi ({t})',
+    'ru': 'Откроется в 19:00 ({t})',
+    'en': 'Opens at 19:00 ({t})',
+  },
+  'duel.debugOpen': {
+    'uz': 'Sinov: 19:00 deb ochish',
+    'ru': 'Тест: открыть как 19:00',
+    'en': 'Test: open as 19:00',
+  },
+  'duel.attack': {
+    'uz': 'Hujum qilish (Duelga kirishish)',
+    'ru': 'Атаковать (войти в дуэль)',
+    'en': 'Attack (enter the duel)',
+  },
+  'duel.won': {
+    'uz': 'Bugungi dushman tor-mor etildi!',
+    'ru': 'Сегодняшний враг разгромлен!',
+    'en': 'Today\'s enemy is crushed!',
+  },
+  'duel.openBox': {
+    'uz': 'Sovrinni tanlash / Qutini ochish',
+    'ru': 'Выбрать приз / открыть ящик',
+    'en': 'Pick a prize / open the box',
+  },
+  'duel.prizeDone': {
+    'uz': '✓ Sovg\'a qabul qilindi',
+    'ru': '✓ Награда получена',
+    'en': '✓ Prize claimed',
+  },
+  'duel.lost': {
+    'uz': 'Hujum qaytarildi. Qo\'shinni ko\'paytirib qayta urining!',
+    'ru': 'Атака отражена. Усильте армию и попробуйте снова!',
+    'en': 'Attack repelled. Grow your army and try again!',
+  },
+  'duel.retry': {'uz': 'Qayta urinish', 'ru': 'Повторить', 'en': 'Try again'},
+  'battle.fight': {'uz': 'JANG!', 'ru': 'БОЙ!', 'en': 'FIGHT!'},
+  'battle.taken': {
+    'uz': 'QAL\'A OLINDI!',
+    'ru': 'КРЕПОСТЬ ВЗЯТА!',
+    'en': 'CASTLE TAKEN!',
+  },
+  'battle.repelled': {
+    'uz': 'HUJUM QAYTARILDI',
+    'ru': 'АТАКА ОТБИТА',
+    'en': 'ATTACK REPELLED',
+  },
+  'battle.skip': {'uz': 'O\'tkazib yuborish', 'ru': 'Пропустить', 'en': 'Skip'},
+  'battle.powerLabel': {'uz': '{n} kuch', 'ru': 'Сила {n}', 'en': '{n} power'},
 };

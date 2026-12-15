@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/real_gps_map.dart';
 import 'inbox_screen.dart';
+import '../l10n/app_lang.dart';
 
 class TerritoryScreen extends StatelessWidget {
   const TerritoryScreen({super.key});
@@ -25,8 +26,8 @@ class TerritoryScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
         children: [
           Row(children: [
-            Expanded(child: Text('Mening hududim', style: display(26))),
-            Chip2('$level-daraja', background: QC.lime, foreground: QC.bg),
+            Expanded(child: Text(context.t('terr.title'), style: display(26))),
+            Chip2(context.t('terr.level', {'n': level}), background: QC.lime, foreground: QC.bg),
             const SizedBox(width: 8),
             const InboxBell(),
           ]),
@@ -56,12 +57,12 @@ class TerritoryScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("${level + 1}-darajaga o'tish uchun", style: body(15, weight: FontWeight.w700)),
+                      Text(context.t('terr.toLevel', {'n': level + 1}), style: body(15, weight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(
                         (next - g.totalTiles) > 0
-                            ? 'Yana ${next - g.totalTiles} ta yangi katak kerak'
-                            : 'Yangi darajaga tayyor!',
+                            ? context.t('terr.needMore', {'n': next - g.totalTiles})
+                            : context.t('terr.readyLevel'),
                         style: body(12, color: QC.muted),
                       ),
                     ],
@@ -75,7 +76,7 @@ class TerritoryScreen extends StatelessWidget {
                     border: Border.all(color: QC.glassBorder),
                   ),
                   child: Text(
-                    '${g.totalTiles} / $next katak',
+                    context.t('terr.tilesProgress', {'a': g.totalTiles, 'b': next}),
                     style: display(14, weight: FontWeight.w700, color: QC.lime),
                   ),
                 ),
@@ -94,35 +95,35 @@ class TerritoryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Wrap(spacing: 14, runSpacing: 6, children: [
-                _Legend(color: QC.lime, text: "O'z hududingiz: ${g.ownTiles} ta katak"),
-                _Legend(color: const Color(0xFF9DBE2A), text: 'Bosib olingan: ${g.conqueredTiles} ta katak'),
+                _Legend(color: QC.lime, text: context.t('terr.own', {'n': g.ownTiles})),
+                _Legend(color: const Color(0xFF9DBE2A), text: context.t('terr.conqueredLegend', {'n': g.conqueredTiles})),
               ]),
             ]),
           ),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: StatTile(label: 'Mudofaa', value: '${g.power.toStringAsFixed(1)} km')),
+            Expanded(child: StatTile(label: context.t('terr.defense'), value: '${g.power.toStringAsFixed(1)} km')),
             const SizedBox(width: 8),
-            Expanded(child: StatTile(label: "G'alabalar", value: '${g.wins}')),
+            Expanded(child: StatTile(label: context.t('terr.wins'), value: '${g.wins}')),
             const SizedBox(width: 8),
-            Expanded(child: StatTile(label: 'Kutmoqda', value: '+$pending', valueColor: QC.lime)),
+            Expanded(child: StatTile(label: context.t('terr.pending'), value: '+$pending', valueColor: QC.lime)),
           ]),
           const SizedBox(height: 18),
           LimeButton(
-            label: pending > 0 ? '$pending ta yangi katakni joylash' : 'Yangi katak uchun yuring',
+            label: pending > 0 ? context.t('terr.place', {'n': pending}) : context.t('terr.walkMore'),
             onPressed: pending > 0
                 ? () async {
                     final placed = await runWithSpinner(context, () => context.read<GameState>().placeTiles());
                     if (placed == null || !context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("$placed ta katak hududingizga qo'shildi!")),
+                      SnackBar(content: Text(context.read<AppLang>().t('terr.placed', {'n': placed}))),
                     );
                   }
                 : null,
           ),
           const SizedBox(height: 10),
           Text(
-            "O'z yeringiz hech qachon yo'qolmaydi. Hujumda faqat bosib olingan yer qo'ldan qo'lga o'tadi.",
+            context.t('terr.note'),
             textAlign: TextAlign.center,
             style: body(12.5, color: QC.muted, height: 1.4),
           ),
