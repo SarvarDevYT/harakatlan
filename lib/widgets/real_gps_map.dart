@@ -140,6 +140,8 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
         _applyRealPosition(LatLng(current.latitude, current.longitude), moveCamera: true);
       } catch (_) {}
 
+      // Ruxsat va GPS kutilayotganda xarita yopilgan bo'lsa, oqim ochilmasin.
+      if (!mounted) return;
       _posSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -209,10 +211,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     }
   }
 
-  void _generateMockTrackIfNeeded(LatLng center) {
-    // Yangi foydalanuvchi 0 dan boshlashi uchun sun'iy chiziq chizilmaydi
-  }
-
   LatLng _getCenter(GameState g) {
     if (_currentPosition != null) return _currentPosition!;
     return regionCoordinates[g.league] ?? const LatLng(41.311081, 69.240562);
@@ -226,7 +224,6 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
     final center = _getCenter(g);
-    _generateMockTrackIfNeeded(center);
 
     // Conquered Polygons
     final ownPolygon = [

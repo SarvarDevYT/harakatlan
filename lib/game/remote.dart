@@ -93,10 +93,15 @@ class Remote {
     } catch (_) {
       throw RemoteError(AppLang.now('err.serverCode', {'code': res.statusCode}));
     }
-    if (res.statusCode == 401) {
+    // Faqat tizimga kirgan so'rov rad etilsa seansni o'chiramiz; noto'g'ri parol bilan
+    // kirishga urinish saqlangan seansni buzmasligi kerak.
+    if (auth && res.statusCode == 401) {
       await forget();
     }
-    if (res.statusCode != 200) throw RemoteError(body['error'] as String? ?? AppLang.now('err.server'));
+    if (res.statusCode != 200) {
+      final serverMessage = body['error'];
+      throw RemoteError(serverMessage is String ? serverMessage : AppLang.now('err.server'));
+    }
     return body;
   }
 }
