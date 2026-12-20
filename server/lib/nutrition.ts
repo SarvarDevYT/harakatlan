@@ -119,10 +119,35 @@ function candidateModels(): string[] {
   return list.filter((m, i) => m && list.indexOf(m) === i);
 }
 
+/** Asks Google which vision-capable flash models this key can really use, newest first. */
+async function discoverModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      headers: { "x-goog-api-key": apiKey },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] };
+    return (data.models ?? [])
+      .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((name) => /flash/i.test(name) && !/(image|tts|live|audio|thinking|exp|preview-\d)/i.test(name))
+      .sort()
+      .reverse();
+  } catch {
+    return [];
+  }
+}
+
 async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
   let lastStatus = 0;
   let lastMessage = "";
-  for (const model of candidateModels()) {
+  const tried = new Set<string>();
+  const queue = candidateModels();
+  let discovered = false;
+  while (queue.length > 0) {
+    const model = queue.shift() as string;
+    if (tried.has(model)) continue;
+    tried.add(model);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     let response: Response;
     try {
@@ -145,6 +170,10 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
       lastMessage = "";
     }
     if (response.status !== 404 && response.status !== 400) break;
+    if (queue.length === 0 && !discovered) {
+      discovered = true;
+      queue.push(...(await discoverModels(apiKey)).slice(0, 6));
+    }
   }
   if (lastStatus === 429) throw new NutritionError("AI hozir band, birozdan keyin urining", 429);
   throw new NutritionError(`Gemini tahlilida xatolik (${lastStatus}) ${lastMessage}`.trim(), 502);
