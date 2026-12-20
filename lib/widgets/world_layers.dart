@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../game/chests.dart';
 import '../game/grid.dart';
 import '../game/world_service.dart';
 import '../theme.dart';
@@ -27,6 +28,17 @@ Color worldOwnerColor(String id) {
   return _ownerPalette[h % _ownerPalette.length];
 }
 
+/// Clanmates all share this colour on every map.
+const allyColor = Color(0xFF4DD8E8);
+
+/// Colour of a player on the map: lime for me, one shared colour for my clan,
+/// otherwise the colour of their clan (so a clan reads as one block) or of themselves.
+Color playerColor(WorldService world, {required String id, String? clanId, bool mine = false}) {
+  if (mine) return QC.lime;
+  if (clanId != null && clanId == world.myClanId) return allyColor;
+  return worldOwnerColor(clanId ?? id);
+}
+
 /// Cells claimed within this long are drawn brighter, so live action stands out.
 const _freshSeconds = 180;
 
@@ -42,15 +54,17 @@ class WorldCellsLayer extends StatelessWidget {
   }
 }
 
-typedef _Row = ({int iy, int ix, String owner, bool mine, bool fresh});
+typedef _Row = ({int iy, int ix, String owner, bool mine, bool fresh, Color color});
 
 List<Polygon> buildCellPolygons(WorldService world) {
   final rows = <_Row>[];
   world.cells.forEach((id, cell) {
     final c = cellFromId(id);
     final mine = world.isMine(cell);
-    final owner = mine ? 'me' : (world.ownerOf(cell)?.id ?? '?');
-    rows.add((iy: c.iy, ix: c.ix, owner: owner, mine: mine, fresh: cell.ageSec < _freshSeconds));
+    final who = world.ownerOf(cell);
+    final color = playerColor(world, id: who?.id ?? '?', clanId: who?.clanId, mine: mine);
+    // Cells that look the same (same colour, same freshness) merge into one strip.
+    rows.add((iy: c.iy, ix: c.ix, owner: color.toARGB32().toString(), mine: mine, fresh: cell.ageSec < _freshSeconds, color: color));
   });
   rows.sort((a, b) => a.iy != b.iy ? a.iy.compareTo(b.iy) : a.ix.compareTo(b.ix));
 
@@ -68,7 +82,7 @@ List<Polygon> buildCellPolygons(WorldService world) {
       last = rows[j];
       j++;
     }
-    final color = first.mine ? QC.lime : worldOwnerColor(first.owner);
+    final color = first.color;
     final south = first.iy * cellDeg;
     final north = (first.iy + 1) * cellDeg;
     final west = first.ix * cellDeg;
@@ -96,16 +110,16 @@ class WorldApproxAreasLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final players = context.watch<WorldService>().players.where((p) => p.approx);
+    final world = context.watch<WorldService>();
     return CircleLayer(
       circles: [
-        for (final p in players)
+        for (final p in world.players.where((p) => p.approx))
           CircleMarker(
             point: LatLng(p.lat, p.lng),
             radius: radiusMeters,
             useRadiusInMeter: true,
-            color: worldOwnerColor(p.id).withAlpha(34),
-            borderColor: worldOwnerColor(p.id).withAlpha(120),
+            color: playerColor(world, id: p.id, clanId: p.clanId).withAlpha(34),
+            borderColor: playerColor(world, id: p.id, clanId: p.clanId).withAlpha(120),
             borderStrokeWidth: 1.2,
           ),
       ],
@@ -122,17 +136,17 @@ class WorldPlayersLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final players = context.watch<WorldService>().players;
+    final world = context.watch<WorldService>();
     return MarkerLayer(
       markers: [
-        for (final p in players)
+        for (final p in world.players)
           Marker(
             point: LatLng(p.lat, p.lng),
             width: 96,
             height: 76,
             child: GestureDetector(
               onTap: () => onTap(p),
-              child: PlayerMarker(player: p, pulse: pulse),
+              child: PlayerMarker(player: p, pulse: pulse, color: playerColor(world, id: p.id, clanId: p.clanId)),
             ),
           ),
       ],
@@ -141,14 +155,14 @@ class WorldPlayersLayer extends StatelessWidget {
 }
 
 class PlayerMarker extends StatelessWidget {
-  const PlayerMarker({super.key, required this.player, required this.pulse});
+  const PlayerMarker({super.key, required this.player, required this.pulse, required this.color});
 
   final WorldPlayer player;
   final Animation<double> pulse;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final color = worldOwnerColor(player.id);
     final initial = player.name.isNotEmpty ? player.name.characters.first.toUpperCase() : '?';
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -195,7 +209,7 @@ class PlayerMarker extends StatelessWidget {
             border: Border.all(color: color.withAlpha(180)),
           ),
           child: Text(
-            player.name,
+            player.clanTag == null ? player.name : '[${player.clanTag}] ${player.name}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: body(10, color: color, weight: FontWeight.w700),
@@ -255,6 +269,58 @@ class MeMarker extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Today's treasure chests inside the visible map. Each player has their own;
+/// walking into one opens it. Hidden when zoomed far out.
+class WorldChestsLayer extends StatelessWidget {
+  const WorldChestsLayer({super.key});
+
+  static const minZoom = 14.5;
+
+  @override
+  Widget build(BuildContext context) {
+    final world = context.watch<WorldService>();
+    final camera = MapCamera.of(context);
+    if (camera.zoom < minZoom) return const SizedBox.shrink();
+    final b = camera.visibleBounds;
+    final chests = chestCellsIn(
+      south: b.south,
+      north: b.north,
+      west: b.west,
+      east: b.east,
+      day: world.chestDay,
+      opened: world.chestsOpened,
+    );
+    return MarkerLayer(
+      markers: [
+        for (final cell in chests)
+          Marker(
+            point: LatLng((cell.iy + 0.5) * cellDeg, (cell.ix + 0.5) * cellDeg),
+            width: 38,
+            height: 38,
+            child: const _ChestIcon(),
+          ),
+      ],
+    );
+  }
+}
+
+class _ChestIcon extends StatelessWidget {
+  const _ChestIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: QC.bg.withAlpha(235),
+        shape: BoxShape.circle,
+        border: Border.all(color: QC.gold, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x99F2C94C), blurRadius: 10)],
+      ),
+      child: const Icon(Icons.inventory_2_rounded, color: QC.gold, size: 20),
     );
   }
 }

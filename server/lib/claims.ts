@@ -23,12 +23,34 @@ export interface ClaimPlan {
   writes: Map<string, Record<string, StoredCell>>;
 }
 
-/** Decides, cell by cell, what walking through `wanted` changes. Pure, so it is unit-testable. */
+/** How the walker stands to the current owner of a cell. */
+export type OwnerRelation = "ally" | "gone" | "other";
+
+/** Every other player who owns one of the cells in `wanted`. */
+export function ownersOf(
+  wanted: readonly Cell[],
+  existing: ReadonlyMap<string, Record<string, StoredCell>>,
+  uid: string
+): string[] {
+  const owners = new Set<string>();
+  for (const cell of wanted) {
+    const owner = existing.get(chunkId(cell))?.[cellKey(cell)]?.o;
+    if (owner && owner !== uid) owners.add(owner);
+  }
+  return [...owners];
+}
+
+/**
+ * Decides, cell by cell, what walking through `wanted` changes. Pure, so it is
+ * unit-testable. Land of a deleted account is free at once; land of a clanmate
+ * is never taken.
+ */
 export function planClaims(
   wanted: readonly Cell[],
   existing: ReadonlyMap<string, Record<string, StoredCell>>,
   uid: string,
-  now: number
+  now: number,
+  relationOf: (owner: string) => OwnerRelation = () => "other"
 ): ClaimPlan {
   let claimed = 0;
   let stolen = 0;
@@ -45,7 +67,10 @@ export function planClaims(
       take = true;
     } else if (current.o === uid) {
       take = now - current.t > REFRESH_OWN_MS;
-    } else if (now - current.t < PROTECT_MS) {
+    } else if (relationOf(current.o) === "gone") {
+      claimed++;
+      take = true;
+    } else if (relationOf(current.o) === "ally" || now - current.t < PROTECT_MS) {
       blocked++;
     } else {
       stolen++;

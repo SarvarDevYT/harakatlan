@@ -5,7 +5,8 @@
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 import { db, GameError, type InboxItem } from "./game";
-import { addLandLost, planClaims, type StoredCell } from "./claims";
+import { addLandLost, ownersOf, planClaims, type OwnerRelation, type StoredCell } from "./claims";
+import { dayNumber, openChests, type OpenedChest } from "./chests";
 import { type Cell, cellCenter, cellKey, chunkId, chunkIdsInBounds, isValidCell, parseCellKey } from "./grid";
 import { distanceKm, isValidCoordinate } from "./geo";
 import { blurPosition, cellDelayMs, parseVisibility, positionAccess, visibilityOf, type Target, type Viewer } from "./privacy";
@@ -24,6 +25,13 @@ const PRESENCE_WINDOW_MS = 5 * 60 * 1000;
 const MAX_VIEW_SPAN_DEG = 0.04;
 const MAX_VIEW_OWNERS = 60;
 const MAX_VIEW_PLAYERS = 120;
+
+const DAILY_GOAL_CELLS = 40;
+const DAILY_GOAL_BOMBS = 1;
+
+function dailyInfo(me: Data, today: string, cellsToday: number) {
+  return { n: cellsToday, goal: DAILY_GOAL_CELLS, bombs: DAILY_GOAL_BOMBS, claimed: me.dailyGoalClaimed === today };
+}
 
 const userRef = (uid: string) => db().collection("users").doc(uid);
 const chunkRef = (id: string) => db().collection("chunks").doc(id);
@@ -80,6 +88,8 @@ export async function claimCells(uid: string, data: Data) {
         blocked: 0,
         total: Number(me.cellsClaimed) || 0,
         reason: tooFast ? "speed" : room === 0 ? "daily" : "none",
+        today: dailyInfo(me, today, usedToday),
+        chests: [] as OpenedChest[],
       };
     }
 
@@ -89,36 +99,68 @@ export async function claimCells(uid: string, data: Data) {
     const existing = new Map<string, Record<string, StoredCell>>();
     snaps.forEach((s, i) => existing.set(chunkIds[i], (s.data()?.cells ?? {}) as Record<string, StoredCell>));
 
-    const { claimed, stolen, blocked, victims, writes } = planClaims(wanted, existing, uid, now);
+    // Everything is read before the first write. First: who owns the cells here?
+    const otherOwners = ownersOf(wanted, existing, uid);
+    const ownerSnaps = otherOwners.length ? await tx.getAll(...otherOwners.map(userRef)) : [];
+    const ownerDocs = new Map(otherOwners.map((id, i) => [id, ownerSnaps[i]]));
+    const myClan = typeof me.clanId === "string" && me.clanId ? me.clanId : null;
+    const relationOf = (owner: string): OwnerRelation => {
+      const snap = ownerDocs.get(owner);
+      if (!snap || !snap.exists) return "gone";
+      return myClan !== null && (snap.data() as Data).clanId === myClan ? "ally" : "other";
+    };
 
-    // Everything is read before the first write: tell each player who lost land.
-    const victimIds = [...victims.keys()];
-    const victimSnaps = victimIds.length ? await tx.getAll(...victimIds.map(userRef)) : [];
-    victimSnaps.forEach((snap, i) => {
-      if (!snap.exists) return; // account was deleted
+    const { claimed, stolen, blocked, victims, writes } = planClaims(wanted, existing, uid, now, relationOf);
+
+    // Tell each player who lost land.
+    for (const [victim, count] of victims) {
+      const snap = ownerDocs.get(victim);
+      if (!snap || !snap.exists) continue; // account was deleted
       const owner = snap.data() as { inbox?: InboxItem[] };
-      const inbox = addLandLost(owner.inbox ?? [], String(me.name ?? "?"), victims.get(victimIds[i]) ?? 0, now, (n) => ({
+      const inbox = addLandLost(owner.inbox ?? [], String(me.name ?? "?"), count, now, (n) => ({
         ...n,
         kind: "landLost",
         defenseLost: 0,
         soldiersLost: 0,
       }) as InboxItem);
-      tx.update(userRef(victimIds[i]), { inbox });
-    });
+      tx.update(userRef(victim), { inbox });
+    }
+
+    // Chests are opened by walking into their cell, whoever owns it.
+    const dayNo = dayNumber(now);
+    const openedBefore: string[] = me.chestsDay?.day === dayNo && Array.isArray(me.chestsDay.keys) ? me.chestsDay.keys : [];
+    const chests = openChests(cells, dayNo, openedBefore);
 
     for (const [id, changed] of writes) tx.set(chunkRef(id), { cells: changed }, { merge: true });
 
     const gained = claimed + stolen;
+    const sum = (kind: string) => chests.filter((c) => c.kind === kind).reduce((s, c) => s + c.amount, 0);
     tx.set(
       userRef(uid),
       {
         ...presence,
         cellsClaimed: FieldValue.increment(gained),
         cellsDay: { day: today, n: usedToday + gained },
+        ...(chests.length
+          ? {
+              infantry: FieldValue.increment(sum("infantry")),
+              cavalry: FieldValue.increment(sum("cavalry")),
+              bombs: FieldValue.increment(sum("bombs")),
+              chestsDay: { day: dayNo, keys: [...openedBefore, ...chests.map((c) => cellKey(c))] },
+            }
+          : {}),
       },
       { merge: true }
     );
-    return { claimed, stolen, blocked, total: (Number(me.cellsClaimed) || 0) + gained, reason: "ok" };
+    return {
+      claimed,
+      stolen,
+      blocked,
+      total: (Number(me.cellsClaimed) || 0) + gained,
+      reason: "ok",
+      today: dailyInfo(me, today, usedToday + gained),
+      chests,
+    };
   });
 }
 
@@ -219,6 +261,7 @@ export async function getMapView(uid: string, data: Data) {
         {
           id: d.id,
           name: String(u.name ?? "O'yinchi"),
+          clanId: targetOf(d.id, u).clanId,
           lat: shown.lat,
           lng: shown.lng,
           approx: access === "blurred",
@@ -229,12 +272,30 @@ export async function getMapView(uid: string, data: Data) {
       ];
     });
 
+  // Clan tags for everyone drawn on this screen.
+  const ownerClanIds = ownerDocs.map((u, i) => targetOf(ownerIds[i], u).clanId);
+  const clanIds = [...new Set([...ownerClanIds, ...players.map((p) => p.clanId)].filter((c): c is string => !!c))];
+  const clanSnaps = clanIds.length ? await db().getAll(...clanIds.map((id) => db().collection("clans").doc(id))) : [];
+  const tagOf = new Map(clanIds.map((id, i) => [id, String(clanSnaps[i].data()?.tag ?? "")]));
+  const clanTag = (id: string | null) => (id ? tagOf.get(id) || null : null);
+
+  const today = dayKey();
+  const dayNo = dayNumber(now);
   const visibility = visibilityOf(mine);
   return {
     cells: cellRows,
-    owners,
-    players,
-    me: { visibility, ghost: visibility === "hidden", total: Number(mine.cellsClaimed) || 0 },
+    owners: owners.map((o, i) => ({ ...o, clanId: ownerClanIds[i], clanTag: clanTag(ownerClanIds[i]) })),
+    players: players.map((p) => ({ ...p, clanTag: clanTag(p.clanId) })),
+    me: {
+      visibility,
+      ghost: visibility === "hidden",
+      total: Number(mine.cellsClaimed) || 0,
+      clanId: viewer.clanId,
+      clanTag: clanTag(viewer.clanId),
+      today: dailyInfo(mine, today, mine.cellsDay?.day === today ? Number(mine.cellsDay.n) || 0 : 0),
+      chestsOpened: mine.chestsDay?.day === dayNo && Array.isArray(mine.chestsDay.keys) ? mine.chestsDay.keys : [],
+      dayNumber: dayNo,
+    },
     serverTime: now,
   };
 }
@@ -275,4 +336,19 @@ export async function getLeaderboard(uid: string) {
     }
   }
   return { rows, me };
+}
+
+/** Pays the daily goal reward once per day. */
+export async function claimDailyGoal(uid: string) {
+  const today = dayKey();
+  return db().runTransaction(async (tx) => {
+    const snap = await tx.get(userRef(uid));
+    if (!snap.exists) throw new GameError("Profil topilmadi", 404);
+    const me = snap.data() as Data;
+    const done = me.cellsDay?.day === today ? Number(me.cellsDay.n) || 0 : 0;
+    if (me.dailyGoalClaimed === today) throw new GameError("Bu sovg'a allaqachon olingan");
+    if (done < DAILY_GOAL_CELLS) throw new GameError("Kunlik maqsad hali bajarilmagan");
+    tx.set(userRef(uid), { bombs: FieldValue.increment(DAILY_GOAL_BOMBS), dailyGoalClaimed: today }, { merge: true });
+    return { bombs: DAILY_GOAL_BOMBS };
+  });
 }

@@ -2,25 +2,67 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'chests.dart';
 import 'grid.dart';
 
 /// Calls a server action. Returns null when the app is offline.
 typedef ServerCall = Future<Map<String, dynamic>?> Function(String action, Map<String, dynamic> data);
 
 class WorldOwner {
-  const WorldOwner({required this.id, required this.name, required this.castleLevel, required this.mine});
+  const WorldOwner({
+    required this.id,
+    required this.name,
+    required this.castleLevel,
+    required this.mine,
+    this.clanId,
+    this.clanTag,
+  });
 
   factory WorldOwner.fromJson(Map<String, dynamic> j) => WorldOwner(
         id: j['id'] as String? ?? '',
         name: j['name'] as String? ?? '?',
         castleLevel: (j['castleLevel'] as num?)?.toInt() ?? 1,
         mine: j['mine'] as bool? ?? false,
+        clanId: j['clanId'] as String?,
+        clanTag: j['clanTag'] as String?,
       );
 
   final String id;
   final String name;
   final int castleLevel;
   final bool mine;
+  final String? clanId;
+  final String? clanTag;
+}
+
+/// Today's cell goal and whether its reward was already taken.
+class DailyGoal {
+  const DailyGoal({required this.n, required this.goal, required this.bombs, required this.claimed});
+
+  factory DailyGoal.fromJson(Map<dynamic, dynamic> j) => DailyGoal(
+        n: (j['n'] as num?)?.toInt() ?? 0,
+        goal: (j['goal'] as num?)?.toInt() ?? 40,
+        bombs: (j['bombs'] as num?)?.toInt() ?? 1,
+        claimed: j['claimed'] as bool? ?? false,
+      );
+
+  static const initial = DailyGoal(n: 0, goal: 40, bombs: 1, claimed: false);
+
+  final int n;
+  final int goal;
+  final int bombs;
+  final bool claimed;
+
+  bool get reached => n >= goal;
+  double get fraction => goal == 0 ? 1 : (n / goal).clamp(0.0, 1.0);
+}
+
+/// A treasure chest the player just opened by walking into it.
+class ChestOpen {
+  const ChestOpen({required this.cell, required this.reward});
+
+  final Cell cell;
+  final ChestReward reward;
 }
 
 class WorldCell {
@@ -43,6 +85,8 @@ class WorldPlayer {
     required this.castleLevel,
     required this.seenSecondsAgo,
     this.approx = false,
+    this.clanId,
+    this.clanTag,
   });
 
   factory WorldPlayer.fromJson(Map<String, dynamic> j) => WorldPlayer(
@@ -54,6 +98,8 @@ class WorldPlayer {
         castleLevel: (j['castleLevel'] as num?)?.toInt() ?? 1,
         seenSecondsAgo: (j['seenSecondsAgo'] as num?)?.toInt() ?? 0,
         approx: j['approx'] as bool? ?? false,
+        clanId: j['clanId'] as String?,
+        clanTag: j['clanTag'] as String?,
       );
 
   final String id;
@@ -66,6 +112,8 @@ class WorldPlayer {
 
   /// True when the server blurred this position (about 100 m).
   final bool approx;
+  final String? clanId;
+  final String? clanTag;
 }
 
 /// Who may see this player's position (mirrors server/lib/privacy.ts).
@@ -77,9 +125,12 @@ enum WorldNotice { none, tooFast, dailyLimit, protectedCells }
 /// them to the server in small batches, and keeps the picture of the map around
 /// (cells, owners and other players who are out walking right now).
 class WorldService extends ChangeNotifier {
-  WorldService(this._call, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  WorldService(this._call, {DateTime Function()? clock, this.onProfileChanged}) : _clock = clock ?? DateTime.now;
 
   final ServerCall _call;
+
+  /// Called after a reward changed the player's army or bombs, so the rest of the app can reload.
+  final Future<void> Function()? onProfileChanged;
   final DateTime Function() _clock;
 
   /// Fixes less accurate than this are ignored, so a bad signal cannot paint the wrong street.
@@ -112,6 +163,13 @@ class WorldService extends ChangeNotifier {
   int lastGain = 0;
   int gainCount = 0;
   WorldVisibility visibility = WorldVisibility.all;
+  String? myClanId;
+  String? myClanTag;
+  DailyGoal dailyGoal = DailyGoal.initial;
+  final Set<String> chestsOpened = {};
+  int chestDay = dayNumber();
+  List<ChestOpen> lastChests = const [];
+  int chestEvents = 0;
   WorldNotice notice = WorldNotice.none;
 
   Map<int, WorldCell> get cells => _cells;
@@ -124,6 +182,12 @@ class WorldService extends ChangeNotifier {
       c.ownerIndex == WorldCell.meIndex || (c.ownerIndex >= 0 && c.ownerIndex < _owners.length && _owners[c.ownerIndex].mine);
 
   WorldOwner? ownerOf(WorldCell c) => c.ownerIndex >= 0 && c.ownerIndex < _owners.length ? _owners[c.ownerIndex] : null;
+
+  /// A clanmate's land is never taken, so it is not claimed here either.
+  bool isAllyCell(WorldCell c) {
+    final clan = ownerOf(c)?.clanId;
+    return clan != null && clan == myClanId;
+  }
 
   int get myVisibleCells => _cells.values.where(isMine).length;
 
@@ -174,7 +238,7 @@ class WorldService extends ChangeNotifier {
     for (final cell in path) {
       final id = cellId(cell);
       final existing = _cells[id];
-      if (existing == null || (!isMine(existing) && existing.ageSec >= protectSeconds)) {
+      if (existing == null || (!isMine(existing) && !isAllyCell(existing) && existing.ageSec >= protectSeconds)) {
         _cells[id] = const WorldCell(ownerIndex: WorldCell.meIndex, ageSec: 0);
         _pending.add(id);
         changed = true;
@@ -224,6 +288,9 @@ class WorldService extends ChangeNotifier {
       final gained = ((res['claimed'] as num?)?.toInt() ?? 0) + ((res['stolen'] as num?)?.toInt() ?? 0);
       final blocked = (res['blocked'] as num?)?.toInt() ?? 0;
       totalClaimed = (res['total'] as num?)?.toInt() ?? totalClaimed;
+      final today = res['today'];
+      if (today is Map) dailyGoal = DailyGoal.fromJson(today);
+      _openedChests(res['chests']);
       notice = switch (res['reason']) {
         'speed' => WorldNotice.tooFast,
         'daily' => WorldNotice.dailyLimit,
@@ -241,6 +308,36 @@ class WorldService extends ChangeNotifier {
     } finally {
       _flushing = false;
     }
+  }
+
+  void _openedChests(Object? raw) {
+    final list = (raw as List?) ?? const [];
+    if (list.isEmpty) return;
+    final opened = <ChestOpen>[];
+    for (final item in list) {
+      final m = Map<String, dynamic>.from(item as Map);
+      final kind = ChestKind.values.asNameMap()[m['kind']];
+      if (kind == null) continue;
+      final cell = (ix: (m['ix'] as num).toInt(), iy: (m['iy'] as num).toInt());
+      chestsOpened.add(cellKeyOf(cell));
+      opened.add(ChestOpen(cell: cell, reward: ChestReward(kind, (m['amount'] as num).toInt())));
+    }
+    if (opened.isEmpty) return;
+    lastChests = opened;
+    chestEvents++;
+    final reload = onProfileChanged;
+    if (reload != null) unawaited(reload());
+  }
+
+  /// Takes today's goal reward once the cell target is reached. Returns the bombs won.
+  Future<int> claimDailyGoal() async {
+    final res = await _call('claimDailyGoal', const {});
+    if (res == null) return 0;
+    dailyGoal = DailyGoal(n: dailyGoal.n, goal: dailyGoal.goal, bombs: dailyGoal.bombs, claimed: true);
+    notifyListeners();
+    final reload = onProfileChanged;
+    if (reload != null) await reload();
+    return (res['bombs'] as num?)?.toInt() ?? 0;
   }
 
   /// Loads the cells, owners and players inside the current viewport.
@@ -276,6 +373,14 @@ class WorldService extends ChangeNotifier {
       if (me is Map) {
         visibility = WorldVisibility.values.asNameMap()[me['visibility']] ?? visibility;
         totalClaimed = (me['total'] as num?)?.toInt() ?? totalClaimed;
+        myClanId = me['clanId'] as String?;
+        myClanTag = me['clanTag'] as String?;
+        final today = me['today'];
+        if (today is Map) dailyGoal = DailyGoal.fromJson(today);
+        chestDay = (me['dayNumber'] as num?)?.toInt() ?? chestDay;
+        chestsOpened
+          ..clear()
+          ..addAll(((me['chestsOpened'] as List?) ?? const []).cast<String>());
       }
       notifyListeners();
     } catch (e) {

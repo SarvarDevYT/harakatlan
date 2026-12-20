@@ -1405,4 +1405,15 @@ const strings = <String, Map<String, String>>{
   'lb.retry': {'uz': 'Qayta urinish', 'ru': 'Повторить', 'en': 'Try again'},
 
   'lb.tip': {'uz': 'Reyting', 'ru': 'Рейтинг', 'en': 'Leaderboard'},
+
+  'goal.title': {'uz': 'Kunlik maqsad', 'ru': 'Цель дня', 'en': 'Daily goal'},
+  'goal.progress': {'uz': '{n}/{t} katak', 'ru': '{n}/{t} клеток', 'en': '{n}/{t} cells'},
+  'goal.claim': {'uz': 'Sovg\'ani olish: +{b} bomba', 'ru': 'Забрать награду: +{b} бомба', 'en': 'Claim reward: +{b} bomb'},
+  'goal.claimed': {'uz': 'Bugungi sovg\'a olingan', 'ru': 'Награда за сегодня получена', 'en': 'Today\'s reward claimed'},
+  'goal.won': {'uz': '+{b} bomba olindi!', 'ru': 'Получено бомб: {b}!', 'en': '{b} bomb received!'},
+  'chest.found': {'uz': 'Xazina topildi!', 'ru': 'Найден клад!', 'en': 'Treasure found!'},
+  'chest.infantry': {'uz': '+{n} piyoda', 'ru': '+{n} пехоты', 'en': '+{n} infantry'},
+  'chest.cavalry': {'uz': '+{n} otliq', 'ru': '+{n} всадников', 'en': '+{n} cavalry'},
+  'chest.bombs': {'uz': '+{n} bomba', 'ru': '+{n} бомб', 'en': '+{n} bombs'},
+  'chest.tip': {'uz': 'Xazina: yurib boring', 'ru': 'Клад: дойдите до него', 'en': 'Treasure: walk to it'},
 };

@@ -43,6 +43,7 @@ const EXACT: Record<string, Pair> = {
   "Hudud uchun kamida 3 ta nuqta kerak": ["Для территории нужно минимум 3 точки", "A territory needs at least 3 points"],
   "Yurish izi uzilib qolgan, hudud saqlanmadi": ["Маршрут прерван, территория не сохранена", "The walked route has a gap, the territory was not saved"],
   "Ko'rinish rejimi noto'g'ri": ["Некорректный режим видимости", "Invalid visibility mode"],
+  "Kunlik maqsad hali bajarilmagan": ["Дневная цель ещё не выполнена", "The daily goal is not completed yet"],
   "Joylashuv noto'g'ri": ["Некорректное местоположение", "Invalid location"],
   "Xarita maydoni juda katta": ["Слишком большая область карты", "The map area is too large"],
   "Hudud juda katta, hudud saqlanmadi": ["Территория слишком большая, она не сохранена", "The territory is too large and was not saved"],

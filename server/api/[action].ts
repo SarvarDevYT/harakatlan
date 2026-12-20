@@ -33,6 +33,7 @@ const actions: Record<string, Handler> = {
   setGhost: world.setGhost,
   setVisibility: world.setVisibility,
   getLeaderboard: world.getLeaderboard,
+  claimDailyGoal: world.claimDailyGoal,
   getMapTerritories: (uid) => game.getMapTerritories(uid),
   listClans: () => game.listClans(),
 };

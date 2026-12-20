@@ -43,7 +43,7 @@ Future<void> main() async {
     providers: [
       ChangeNotifierProvider.value(value: game),
       ChangeNotifierProvider.value(value: lang),
-      ChangeNotifierProvider(create: (_) => WorldService(game.serverCall)),
+      ChangeNotifierProvider(create: (_) => WorldService(game.serverCall, onProfileChanged: game.refresh)),
     ],
     child: const HarakatlanApp(),
   ));

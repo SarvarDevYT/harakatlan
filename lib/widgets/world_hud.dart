@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../game/chests.dart';
 import '../game/game_state.dart';
 import '../game/world_service.dart';
 import '../l10n/app_lang.dart';
@@ -71,6 +72,8 @@ class WalkPanel extends StatefulWidget {
 
 class _WalkPanelState extends State<WalkPanel> {
   int _seenGain = 0;
+  int _seenChests = 0;
+  String? _chestText;
   int? _toast;
   Timer? _toastTimer;
 
@@ -90,10 +93,40 @@ class _WalkPanelState extends State<WalkPanel> {
     });
   }
 
+  void _showChests(WorldService world) {
+    _seenChests = world.chestEvents;
+    final parts = <String>[];
+    for (final open in world.lastChests) {
+      final r = open.reward;
+      final key = switch (r.kind) {
+        ChestKind.infantry => 'chest.infantry',
+        ChestKind.cavalry => 'chest.cavalry',
+        ChestKind.bombs => 'chest.bombs',
+      };
+      parts.add(context.t(key, {'n': r.amount}));
+    }
+    _chestText = '${context.t('chest.found')}  ${parts.join('  ')}';
+    HapticFeedback.heavyImpact();
+    Timer(const Duration(milliseconds: 3600), () {
+      if (mounted) setState(() => _chestText = null);
+    });
+  }
+
+  Future<void> _claimGoal(WorldService world) async {
+    final bombs = await world.claimDailyGoal();
+    if (!mounted || bombs <= 0) return;
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(duration: const Duration(seconds: 3), content: Text(context.tr('goal.won', {'b': bombs}))),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = context.watch<WorldService>();
     if (world.gainCount != _seenGain) _showGain(world);
+    if (world.chestEvents != _seenChests) _showChests(world);
+    final goal = world.dailyGoal;
 
     final warning = switch (world.notice) {
       WorldNotice.tooFast => context.t('world.noticeSpeed'),
@@ -133,6 +166,23 @@ class _WalkPanelState extends State<WalkPanel> {
                   ),
                 ),
         ),
+        if (_chestText != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: QC.gold,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [BoxShadow(color: Color(0x88F2C94C), blurRadius: 16)],
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.inventory_2_rounded, color: QC.bg, size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(_chestText!, style: display(14, color: QC.bg))),
+              ],
+            ),
+          ),
         GlassCard(
           color: const Color(0xF2141414),
           radius: 28,
@@ -174,6 +224,8 @@ class _WalkPanelState extends State<WalkPanel> {
                 ],
               ),
               const SizedBox(height: 8),
+              _GoalRow(goal: goal, onClaim: () => _claimGoal(world)),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Icon(
@@ -191,6 +243,60 @@ class _WalkPanelState extends State<WalkPanel> {
                 ],
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Today's goal: progress bar that turns into a claim button once reached.
+class _GoalRow extends StatelessWidget {
+  const _GoalRow({required this.goal, required this.onClaim});
+
+  final DailyGoal goal;
+  final VoidCallback onClaim;
+
+  @override
+  Widget build(BuildContext context) {
+    if (goal.claimed) {
+      return Row(
+        children: [
+          const Icon(Icons.check_circle_rounded, size: 16, color: QC.lime),
+          const SizedBox(width: 6),
+          Text(context.t('goal.claimed'), style: body(12, color: QC.textSoft)),
+        ],
+      );
+    }
+    if (goal.reached) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: onClaim,
+          icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+          label: Text(context.t('goal.claim', {'b': goal.bombs})),
+        ),
+      );
+    }
+    final shown = goal.n > goal.goal ? goal.goal : goal.n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(context.t('goal.title'), style: body(12, color: QC.textSoft, weight: FontWeight.w700)),
+            const Spacer(),
+            Text(context.t('goal.progress', {'n': shown, 't': goal.goal}), style: body(12, color: QC.muted)),
+          ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: goal.fraction,
+            minHeight: 6,
+            backgroundColor: QC.outline,
+            color: QC.lime,
           ),
         ),
       ],
