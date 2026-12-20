@@ -114,6 +114,7 @@ export function validateImage(base64Data: string, mimeType: string): { cleanBase
 
 /** One slow model must not eat the whole request (the app waits ~25 s). */
 const PER_MODEL_TIMEOUT_MS = 9000;
+const TOTAL_BUDGET_MS = 16000;
 /** The model that worked last time on this warm instance; tried first. */
 let workingModel = "";
 
@@ -147,6 +148,7 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
   let lastStatus = 0;
   let lastMessage = "";
   const tried = new Set<string>();
+  const startedAt = Date.now();
   const queue = candidateModels();
   let discovered = false;
   while (queue.length > 0) {
@@ -164,7 +166,10 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
       });
     } catch (err) {
       console.error("Gemini connection error:", model, err);
-      throw new NutritionError("AI serveri bilan bog'lanishda xatolik yuz berdi", 502);
+      lastStatus = 504;
+      lastMessage = "timeout";
+      if (Date.now() - startedAt > TOTAL_BUDGET_MS) break;
+      continue;
     }
     if (response.ok) {
       workingModel = model;
@@ -178,12 +183,14 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
     } catch {
       lastMessage = "";
     }
-    if (response.status !== 404 && response.status !== 400) break;
+    if (response.status === 401 || response.status === 403) break;
+    if (Date.now() - startedAt > TOTAL_BUDGET_MS) break;
     if (queue.length === 0 && !discovered) {
       discovered = true;
       queue.push(...(await discoverModels(apiKey)).slice(0, 6));
     }
   }
+  if (lastStatus === 503 || lastStatus === 504) throw new NutritionError("AI hozir band, birozdan keyin urining", 503);
   if (lastStatus === 429) throw new NutritionError("AI hozir band, birozdan keyin urining", 429);
   throw new NutritionError(`Gemini tahlilida xatolik (${lastStatus}) ${lastMessage}`.trim(), 502);
 }
