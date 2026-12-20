@@ -115,7 +115,7 @@ export function validateImage(base64Data: string, mimeType: string): { cleanBase
 /** Models tried in order; a model that is unknown to the key (404) is skipped. */
 function candidateModels(): string[] {
   const own = (process.env.GEMINI_MODEL || "").trim();
-  const list = [own, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+  const list = [own, "gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
   return list.filter((m, i) => m && list.indexOf(m) === i);
 }
 
@@ -140,7 +140,7 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
     console.error("Gemini error:", model, response.status, text);
     lastStatus = response.status;
     try {
-      lastMessage = String(JSON.parse(text)?.error?.message || "").slice(0, 120);
+      lastMessage = String(JSON.parse(text)?.error?.message || "").slice(0, 80);
     } catch {
       lastMessage = "";
     }
