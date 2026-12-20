@@ -31,6 +31,7 @@ const actions: Record<string, Handler> = {
   claimCells: world.claimCells,
   getMapView: world.getMapView,
   setGhost: world.setGhost,
+  setVisibility: world.setVisibility,
   getMapTerritories: (uid) => game.getMapTerritories(uid),
   listClans: () => game.listClans(),
 };

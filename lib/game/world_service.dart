@@ -42,6 +42,7 @@ class WorldPlayer {
     required this.moving,
     required this.castleLevel,
     required this.seenSecondsAgo,
+    this.approx = false,
   });
 
   factory WorldPlayer.fromJson(Map<String, dynamic> j) => WorldPlayer(
@@ -52,6 +53,7 @@ class WorldPlayer {
         moving: j['moving'] as bool? ?? false,
         castleLevel: (j['castleLevel'] as num?)?.toInt() ?? 1,
         seenSecondsAgo: (j['seenSecondsAgo'] as num?)?.toInt() ?? 0,
+        approx: j['approx'] as bool? ?? false,
       );
 
   final String id;
@@ -61,7 +63,13 @@ class WorldPlayer {
   final bool moving;
   final int castleLevel;
   final int seenSecondsAgo;
+
+  /// True when the server blurred this position (about 100 m).
+  final bool approx;
 }
+
+/// Who may see this player's position (mirrors server/lib/privacy.ts).
+enum WorldVisibility { all, clan, hidden }
 
 enum WorldNotice { none, tooFast, dailyLimit, protectedCells }
 
@@ -103,7 +111,7 @@ class WorldService extends ChangeNotifier {
   int totalClaimed = 0;
   int lastGain = 0;
   int gainCount = 0;
-  bool ghost = false;
+  WorldVisibility visibility = WorldVisibility.all;
   WorldNotice notice = WorldNotice.none;
 
   Map<int, WorldCell> get cells => _cells;
@@ -266,7 +274,7 @@ class WorldService extends ChangeNotifier {
       ];
       final me = res['me'];
       if (me is Map) {
-        ghost = me['ghost'] as bool? ?? ghost;
+        visibility = WorldVisibility.values.asNameMap()[me['visibility']] ?? visibility;
         totalClaimed = (me['total'] as num?)?.toInt() ?? totalClaimed;
       }
       notifyListeners();
@@ -277,17 +285,17 @@ class WorldService extends ChangeNotifier {
     }
   }
 
-  /// Hides or shows this player's live position for everyone else.
-  Future<void> setGhost(bool value) async {
-    final before = ghost;
-    ghost = value;
+  /// Chooses who may see this player's live position.
+  Future<void> setVisibility(WorldVisibility value) async {
+    final before = visibility;
+    visibility = value;
     notifyListeners();
     try {
-      final res = await _call('setGhost', {'ghost': value});
+      final res = await _call('setVisibility', {'visibility': value.name});
       if (res == null) throw StateError('offline');
     } catch (e) {
-      debugPrint('setGhost failed: $e');
-      ghost = before;
+      debugPrint('setVisibility failed: $e');
+      visibility = before;
       notifyListeners();
     }
   }

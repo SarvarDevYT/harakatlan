@@ -1,6 +1,6 @@
 // Live world map: walking claims land cell by cell, and everybody sees who is
 // out walking right now. Called from api/[action].ts (claimCells, getMapView,
-// setGhost). Cell ownership lives in `chunks/{cx_cy}`, presence on `users/{uid}`.
+// setVisibility). Cell ownership lives in `chunks/{cx_cy}`, presence on `users/{uid}`.
 
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
@@ -8,6 +8,7 @@ import { db, GameError } from "./game";
 import { planClaims, type StoredCell } from "./claims";
 import { type Cell, cellCenter, cellKey, chunkId, chunkIdsInBounds, isValidCell, parseCellKey } from "./grid";
 import { distanceKm, isValidCoordinate } from "./geo";
+import { blurPosition, cellDelayMs, parseVisibility, positionAccess, visibilityOf, type Target, type Viewer } from "./privacy";
 import { dayKey } from "./rules";
 
 type Data = Record<string, any>;
@@ -106,12 +107,24 @@ export async function claimCells(uid: string, data: Data) {
   });
 }
 
-/** Hides (or shows again) the player's live position for everyone else. */
-export async function setGhost(uid: string, data: Data) {
-  const ghost = data.ghost === true;
-  await userRef(uid).set({ ghost }, { merge: true });
-  return { ghost };
+/** Chooses who may see this player: everybody (blurred), the clan only, or nobody. */
+export async function setVisibility(uid: string, data: Data) {
+  const visibility = parseVisibility(data.visibility);
+  if (!visibility) throw new GameError("Ko'rinish rejimi noto'g'ri");
+  await userRef(uid).set({ visibility, ghost: visibility === "hidden" }, { merge: true });
+  return { visibility };
 }
+
+/** Older app versions only know the on/off switch. */
+export async function setGhost(uid: string, data: Data) {
+  return setVisibility(uid, { visibility: data.ghost === true ? "hidden" : "all" });
+}
+
+const targetOf = (id: string, u: Data): Target => ({
+  id,
+  clanId: typeof u.clanId === "string" && u.clanId ? u.clanId : null,
+  visibility: visibilityOf(u),
+});
 
 /** Cells, owners and live players inside a lat/lng box (one screen of the map). */
 export async function getMapView(uid: string, data: Data) {
@@ -130,10 +143,14 @@ export async function getMapView(uid: string, data: Data) {
     throw new GameError("Xarita maydoni juda katta");
   }
 
+  const now = Date.now();
+  const mine = ((await userRef(uid).get()).data() ?? {}) as Data;
+  const viewer: Viewer = { id: uid, clanId: targetOf(uid, mine).clanId };
+
   const chunkSnaps = await db().getAll(...chunkIdsInBounds(minLat, maxLat, minLng, maxLng).map(chunkRef));
   const ownerIndex = new Map<string, number>();
   const ownerIds: string[] = [];
-  const cellRows: number[][] = [];
+  const rawRows: { ix: number; iy: number; idx: number; ageMs: number }[] = [];
   for (const snap of chunkSnaps) {
     const stored = (snap.data()?.cells ?? {}) as Record<string, StoredCell>;
     for (const [key, value] of Object.entries(stored)) {
@@ -148,17 +165,25 @@ export async function getMapView(uid: string, data: Data) {
         ownerIndex.set(value.o, idx);
         ownerIds.push(value.o);
       }
-      cellRows.push([cell.ix, cell.iy, idx, Math.max(0, Math.round((Date.now() - value.t) / 1000))]);
+      rawRows.push({ ix: cell.ix, iy: cell.iy, idx, ageMs: Math.max(0, now - value.t) });
     }
   }
 
   const ownerSnaps = ownerIds.length ? await db().getAll(...ownerIds.map(userRef)) : [];
-  const owners = ownerSnaps.map((s, i) => {
-    const u = (s.data() ?? {}) as Data;
-    return { id: ownerIds[i], name: String(u.name ?? "?"), castleLevel: Number(u.castleLevel ?? 1), mine: ownerIds[i] === uid };
-  });
+  const ownerDocs = ownerSnaps.map((s) => (s.data() ?? {}) as Data);
+  const owners = ownerDocs.map((u, i) => ({
+    id: ownerIds[i],
+    name: String(u.name ?? "?"),
+    castleLevel: Number(u.castleLevel ?? 1),
+    mine: ownerIds[i] === uid,
+  }));
+  // A stranger's fresh cells would show exactly where they are walking right now.
+  const delays = ownerDocs.map((u, i) => cellDelayMs(viewer, targetOf(ownerIds[i], u)));
+  const cellRows = rawRows
+    .filter((r) => r.ageMs >= delays[r.idx])
+    .map((r) => [r.ix, r.iy, r.idx, Math.round(r.ageMs / 1000)]);
 
-  const since = Timestamp.fromMillis(Date.now() - PRESENCE_WINDOW_MS);
+  const since = Timestamp.fromMillis(now - PRESENCE_WINDOW_MS);
   const presence = await db()
     .collection("users")
     .where("lastSeenAt", ">", since)
@@ -167,24 +192,32 @@ export async function getMapView(uid: string, data: Data) {
     .get();
   const players = presence.docs
     .filter((d) => d.id !== uid)
-    .map((d) => ({ id: d.id, u: d.data() as Data }))
-    .filter(({ u }) => u.ghost !== true && u.lastLat >= minLat && u.lastLat <= maxLat && u.lastLng >= minLng && u.lastLng <= maxLng)
-    .map(({ id, u }) => ({
-      id,
-      name: String(u.name ?? "O'yinchi"),
-      lat: Number(u.lastLat),
-      lng: Number(u.lastLng),
-      moving: u.moving === true,
-      castleLevel: Number(u.castleLevel ?? 1),
-      seenSecondsAgo: Math.max(0, Math.round((Date.now() - (u.lastSeenAt as Timestamp).toMillis()) / 1000)),
-    }));
+    .flatMap((d) => {
+      const u = d.data() as Data;
+      const access = positionAccess(viewer, targetOf(d.id, u));
+      if (!access || !Number.isFinite(u.lastLat) || !Number.isFinite(u.lastLng)) return [];
+      const shown = access === "exact" ? { lat: Number(u.lastLat), lng: Number(u.lastLng) } : blurPosition(u.lastLat, u.lastLng);
+      if (shown.lat < minLat || shown.lat > maxLat || shown.lng < minLng || shown.lng > maxLng) return [];
+      return [
+        {
+          id: d.id,
+          name: String(u.name ?? "O'yinchi"),
+          lat: shown.lat,
+          lng: shown.lng,
+          approx: access === "blurred",
+          moving: u.moving === true,
+          castleLevel: Number(u.castleLevel ?? 1),
+          seenSecondsAgo: Math.max(0, Math.round((now - (u.lastSeenAt as Timestamp).toMillis()) / 1000)),
+        },
+      ];
+    });
 
-  const mine = ((await userRef(uid).get()).data() ?? {}) as Data;
+  const visibility = visibilityOf(mine);
   return {
     cells: cellRows,
     owners,
     players,
-    me: { ghost: mine.ghost === true, total: Number(mine.cellsClaimed) || 0 },
-    serverTime: Date.now(),
+    me: { visibility, ghost: visibility === "hidden", total: Number(mine.cellsClaimed) || 0 },
+    serverTime: now,
   };
 }

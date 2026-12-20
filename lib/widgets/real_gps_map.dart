@@ -299,6 +299,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                       Polyline(points: _trail, color: QC.lime, strokeWidth: 4),
                     ],
                   ),
+                const WorldApproxAreasLayer(),
                 WorldPlayersLayer(
                   pulse: _pulse,
                   onTap: (p) => setState(() => _selectedPlayerId = p.id),

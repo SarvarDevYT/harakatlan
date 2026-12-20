@@ -153,18 +153,22 @@ class _WalkPanelState extends State<WalkPanel> {
                   IconButton(
                     tooltip: context.t('world.ghostTip'),
                     onPressed: () {
-                      final turnOn = !world.ghost;
-                      world.setGhost(turnOn);
+                      final next = WorldVisibility.values[(world.visibility.index + 1) % WorldVisibility.values.length];
+                      world.setVisibility(next);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          duration: const Duration(seconds: 2),
-                          content: Text(context.tr(turnOn ? 'world.ghostOn' : 'world.ghostOff')),
+                          duration: const Duration(seconds: 3),
+                          content: Text(context.tr(_visibilityMessage(next))),
                         ),
                       );
                     },
                     icon: Icon(
-                      world.ghost ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                      color: world.ghost ? QC.muted : QC.lime,
+                      switch (world.visibility) {
+                        WorldVisibility.all => Icons.visibility_rounded,
+                        WorldVisibility.clan => Icons.groups_rounded,
+                        WorldVisibility.hidden => Icons.visibility_off_rounded,
+                      },
+                      color: world.visibility == WorldVisibility.hidden ? QC.muted : QC.lime,
                     ),
                   ),
                 ],
@@ -193,6 +197,12 @@ class _WalkPanelState extends State<WalkPanel> {
     );
   }
 }
+
+String _visibilityMessage(WorldVisibility v) => switch (v) {
+      WorldVisibility.all => 'world.visAll',
+      WorldVisibility.clan => 'world.visClan',
+      WorldVisibility.hidden => 'world.visHidden',
+    };
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label});
@@ -237,6 +247,7 @@ class PlayerCard extends StatelessWidget {
         ? context.t('world.walking')
         : context.t('world.seenAgo', {'m': (player.seenSecondsAgo ~/ 60).clamp(1, 99)});
     final away = distanceMeters == null ? '' : '  ·  ${context.t('world.away', {'m': distanceMeters!.round()})}';
+    final statusLine = player.approx ? '${context.t('world.approx')}$away' : '$status$away';
     return GlassCard(
       color: const Color(0xF2141414),
       radius: 28,
@@ -266,7 +277,7 @@ class PlayerCard extends StatelessWidget {
                       style: display(17),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text('$status$away', style: body(13, color: player.moving ? QC.lime : QC.muted)),
+                    Text(statusLine, style: body(13, color: player.moving && !player.approx ? QC.lime : QC.muted)),
                   ],
                 ),
               ),

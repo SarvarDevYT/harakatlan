@@ -121,7 +121,7 @@ void main() {
         'players': [
           {'id': 'bob', 'name': 'Bob', 'lat': 41.3, 'lng': 69.2, 'moving': true, 'castleLevel': 3, 'seenSecondsAgo': 4},
         ],
-        'me': {'ghost': true, 'total': 12},
+        'me': {'visibility': 'clan', 'total': 12},
       };
       await world.refresh(force: true);
 
@@ -129,7 +129,7 @@ void main() {
       expect(world.ownerOf(world.cells[theirs]!)?.name, 'Bob');
       expect(world.players.single.moving, isTrue);
       expect(world.walkingPlayers, 1);
-      expect(world.ghost, isTrue);
+      expect(world.visibility, WorldVisibility.clan);
       expect(world.totalClaimed, 12);
     });
 
@@ -155,11 +155,36 @@ void main() {
       expect(world.isMine(world.cells[cellId(c)]!), isFalse);
     });
 
-    test('ghost mode is rolled back when the server cannot be reached', () async {
+    test('the visibility choice is sent to the server and kept', () async {
+      final server = _FakeServer();
+      final world = WorldService(server.call);
+      await world.setVisibility(WorldVisibility.hidden);
+      expect(world.visibility, WorldVisibility.hidden);
+      expect(server.calls.last.$1, 'setVisibility');
+      expect(server.calls.last.$2['visibility'], 'hidden');
+    });
+
+    test('the visibility choice is rolled back when the server cannot be reached', () async {
       final server = _FakeServer()..offline = true;
       final world = WorldService(server.call);
-      await world.setGhost(true);
-      expect(world.ghost, isFalse);
+      await world.setVisibility(WorldVisibility.clan);
+      expect(world.visibility, WorldVisibility.all);
+    });
+
+    test('players the server blurred are marked approximate', () async {
+      final server = _FakeServer();
+      final world = WorldService(server.call);
+      world.setViewport(41.29, 41.31, 69.19, 69.21);
+      server.viewReply = {
+        'cells': [],
+        'owners': [],
+        'players': [
+          {'id': 'a', 'name': 'A', 'lat': 41.3, 'lng': 69.2, 'approx': true, 'moving': false, 'castleLevel': 1, 'seenSecondsAgo': 5},
+          {'id': 'b', 'name': 'B', 'lat': 41.3, 'lng': 69.2, 'moving': true, 'castleLevel': 1, 'seenSecondsAgo': 5},
+        ],
+      };
+      await world.refresh(force: true);
+      expect(world.players.map((p) => p.approx), [true, false]);
     });
   });
 }

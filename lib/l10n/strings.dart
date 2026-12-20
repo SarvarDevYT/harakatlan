@@ -1375,8 +1375,6 @@ const strings = <String, Map<String, String>>{
   'world.area': {'uz': '≈ {km} km²', 'ru': '≈ {km} км²', 'en': '≈ {km} km²'},
   'world.hint': {'uz': 'Yuring: yurgan yo\'llaringiz avtomatik sizniki bo\'ladi', 'ru': 'Идите: пройденные пути автоматически становятся вашими', 'en': 'Just walk: every street you pass becomes yours'},
   'world.gain': {'uz': '+{n} katak', 'ru': '+{n} клеток', 'en': '+{n} cells'},
-  'world.ghostOn': {'uz': 'Siz xaritada ko\'rinmaysiz', 'ru': 'Вы скрыты на карте', 'en': 'You are hidden on the map'},
-  'world.ghostOff': {'uz': 'Siz xaritada ko\'rinasiz', 'ru': 'Вас видно на карте', 'en': 'You are visible on the map'},
   'world.ghostTip': {'uz': 'Xaritada ko\'rinish', 'ru': 'Видимость на карте', 'en': 'Map visibility'},
   'world.noticeSpeed': {'uz': 'Tezlik juda yuqori: transportda katak olinmaydi', 'ru': 'Слишком высокая скорость: в транспорте клетки не берутся', 'en': 'Too fast: cells are not claimed in a vehicle'},
   'world.noticeDaily': {'uz': 'Bugungi katak chegarasi tugadi, ertaga davom eting', 'ru': 'Дневной лимит клеток исчерпан, продолжите завтра', 'en': 'Today\'s cell limit is reached, continue tomorrow'},
@@ -1389,4 +1387,9 @@ const strings = <String, Map<String, String>>{
   'world.offline': {'uz': 'Jonli xarita uchun internet kerak', 'ru': 'Для живой карты нужен интернет', 'en': 'The live map needs internet'},
   'world.you': {'uz': 'Siz', 'ru': 'Вы', 'en': 'You'},
   'world.follow': {'uz': 'Meni kuzatish', 'ru': 'Следовать за мной', 'en': 'Follow me'},
+
+  'world.visAll': {'uz': 'Begonalar sizni ~100 m aniqlikda ko\'radi, klan a\'zolari aniq ko\'radi', 'ru': 'Посторонние видят вас с точностью ~100 м, соклановцы — точно', 'en': 'Strangers see you within ~100 m, clanmates see you exactly'},
+  'world.visClan': {'uz': 'Faqat klan a\'zolari sizni ko\'radi', 'ru': 'Вас видят только соклановцы', 'en': 'Only your clanmates can see you'},
+  'world.visHidden': {'uz': 'Siz hech kimga ko\'rinmaysiz', 'ru': 'Вас никто не видит', 'en': 'Nobody can see you'},
+  'world.approx': {'uz': 'Taxminiy joylashuv (~100 m)', 'ru': 'Примерное местоположение (~100 м)', 'en': 'Approximate location (~100 m)'},
 };

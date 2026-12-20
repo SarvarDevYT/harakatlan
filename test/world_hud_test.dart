@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:harakatlan/game/game_state.dart';
@@ -71,6 +71,34 @@ void main() {
     expect(find.textContaining('Hozir yuribdi'), findsOneWidget);
     expect(find.textContaining('250 m uzoqlikda'), findsOneWidget);
     expect(find.textContaining('hujum'), findsNothing);
+  });
+
+  testWidgets('player card for a blurred player says the place is approximate', (tester) async {
+    const player = WorldPlayer(
+      id: 'u2', name: 'Dilya', lat: 41.3, lng: 69.2, moving: true, castleLevel: 2, seenSecondsAgo: 3, approx: true,
+    );
+    await pump(tester, WorldService((a, d) async => null), PlayerCard(player: player, distanceMeters: 300, onClose: () {}));
+    expect(find.textContaining('Taxminiy joylashuv'), findsOneWidget);
+    expect(find.textContaining('Hozir yuribdi'), findsNothing, reason: 'a blurred player should not look precisely tracked');
+  });
+
+  testWidgets('the privacy button cycles through all, clan and hidden', (tester) async {
+    final world = WorldService((a, d) async => {'visibility': 'ok'});
+    await pump(tester, world, const WalkPanel());
+    expect(world.visibility, WorldVisibility.all);
+
+    await tester.tap(find.byIcon(Icons.visibility_rounded));
+    await tester.pump();
+    expect(world.visibility, WorldVisibility.clan);
+    expect(find.byIcon(Icons.groups_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.groups_rounded));
+    await tester.pump();
+    expect(world.visibility, WorldVisibility.hidden);
+
+    await tester.tap(find.byIcon(Icons.visibility_off_rounded));
+    await tester.pump();
+    expect(world.visibility, WorldVisibility.all);
   });
 
   testWidgets('live pill says offline when there is no server connection', (tester) async {

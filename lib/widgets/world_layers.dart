@@ -86,6 +86,33 @@ List<Polygon> buildCellPolygons(WorldService world) {
   return polygons;
 }
 
+/// A soft disc over players whose position the server blurred, so nobody reads
+/// the avatar as an exact address.
+class WorldApproxAreasLayer extends StatelessWidget {
+  const WorldApproxAreasLayer({super.key});
+
+  /// Roughly the blur square (see BLUR_DEG on the server).
+  static const radiusMeters = 75.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final players = context.watch<WorldService>().players.where((p) => p.approx);
+    return CircleLayer(
+      circles: [
+        for (final p in players)
+          CircleMarker(
+            point: LatLng(p.lat, p.lng),
+            radius: radiusMeters,
+            useRadiusInMeter: true,
+            color: worldOwnerColor(p.id).withAlpha(34),
+            borderColor: worldOwnerColor(p.id).withAlpha(120),
+            borderStrokeWidth: 1.2,
+          ),
+      ],
+    );
+  }
+}
+
 /// Everybody else who is out right now, as pulsing avatars.
 class WorldPlayersLayer extends StatelessWidget {
   const WorldPlayersLayer({super.key, required this.pulse, required this.onTap});
