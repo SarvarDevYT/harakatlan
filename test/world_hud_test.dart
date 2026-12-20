@@ -85,11 +85,7 @@ void main() {
   testWidgets('the privacy button cycles through all, clan and hidden', (tester) async {
     final world = WorldService((a, d) async => {'visibility': 'ok'});
     await pump(tester, world, const WalkPanel());
-    expect(world.visibility, WorldVisibility.all);
-
-    await tester.tap(find.byIcon(Icons.visibility_rounded));
-    await tester.pump();
-    expect(world.visibility, WorldVisibility.clan);
+    expect(world.visibility, WorldVisibility.clan); // new players start clan-only
     expect(find.byIcon(Icons.groups_rounded), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.groups_rounded));
@@ -99,6 +95,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.visibility_off_rounded));
     await tester.pump();
     expect(world.visibility, WorldVisibility.all);
+
+    await tester.tap(find.byIcon(Icons.visibility_rounded));
+    await tester.pump();
+    expect(world.visibility, WorldVisibility.clan);
   });
 
   testWidgets('live pill says offline when there is no server connection', (tester) async {

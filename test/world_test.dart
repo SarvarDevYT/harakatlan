@@ -167,8 +167,9 @@ void main() {
     test('the visibility choice is rolled back when the server cannot be reached', () async {
       final server = _FakeServer()..offline = true;
       final world = WorldService(server.call);
-      await world.setVisibility(WorldVisibility.clan);
-      expect(world.visibility, WorldVisibility.all);
+      expect(world.visibility, WorldVisibility.clan); // the safe default
+      await world.setVisibility(WorldVisibility.all);
+      expect(world.visibility, WorldVisibility.clan);
     });
 
     test('players the server blurred are marked approximate', () async {

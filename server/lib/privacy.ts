@@ -28,7 +28,7 @@ export function parseVisibility(raw: unknown): Visibility | null {
 
 /** Reads the setting from a user document; older accounts only have the `ghost` flag. */
 export function visibilityOf(user: { visibility?: unknown; ghost?: unknown }): Visibility {
-  return parseVisibility(user.visibility) ?? (user.ghost === true ? "hidden" : "all");
+  return parseVisibility(user.visibility) ?? (user.ghost === true ? "hidden" : "clan");
 }
 
 /** Moves a position to the centre of its blur square. The same place always gives the same answer. */

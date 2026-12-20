@@ -162,7 +162,7 @@ class WorldService extends ChangeNotifier {
   int totalClaimed = 0;
   int lastGain = 0;
   int gainCount = 0;
-  WorldVisibility visibility = WorldVisibility.all;
+  WorldVisibility visibility = WorldVisibility.clan;
   String? myClanId;
   String? myClanTag;
   DailyGoal dailyGoal = DailyGoal.initial;
