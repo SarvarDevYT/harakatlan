@@ -171,6 +171,8 @@ export async function getMapView(uid: string, data: Data) {
 
   const ownerSnaps = ownerIds.length ? await db().getAll(...ownerIds.map(userRef)) : [];
   const ownerDocs = ownerSnaps.map((s) => (s.data() ?? {}) as Data);
+  // Land of a deleted account is free again, so it is not drawn.
+  const ownerExists = ownerSnaps.map((s) => s.exists);
   const owners = ownerDocs.map((u, i) => ({
     id: ownerIds[i],
     name: String(u.name ?? "?"),
@@ -180,7 +182,7 @@ export async function getMapView(uid: string, data: Data) {
   // A stranger's fresh cells would show exactly where they are walking right now.
   const delays = ownerDocs.map((u, i) => cellDelayMs(viewer, targetOf(ownerIds[i], u)));
   const cellRows = rawRows
-    .filter((r) => r.ageMs >= delays[r.idx])
+    .filter((r) => ownerExists[r.idx] && r.ageMs >= delays[r.idx])
     .map((r) => [r.ix, r.iy, r.idx, Math.round(r.ageMs / 1000)]);
 
   const since = Timestamp.fromMillis(now - PRESENCE_WINDOW_MS);
