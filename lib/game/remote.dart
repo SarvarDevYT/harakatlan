@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,23 +10,63 @@ import '../l10n/app_lang.dart';
 /// Talks to the game server (server/ on Vercel). The phone keeps a private
 /// key it got when the player registered; every request carries it.
 class Remote {
-  Remote._(this._prefs);
+  Remote._(this._prefs, this._vault);
 
   static const _credKey = 'qadam_qala_credentials_v1';
   final SharedPreferences _prefs;
+
+  /// Keychain (iOS) / Keystore-backed storage (Android) for the private key.
+  final FlutterSecureStorage _vault;
   String? _uid;
   String? _secret;
 
-  static Future<Remote> connect() async {
-    final r = Remote._(await SharedPreferences.getInstance());
-    final raw = r._prefs.getString(_credKey);
-    if (raw != null) {
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      r._uid = j['uid'] as String?;
-      r._secret = j['secret'] as String?;
-    }
+  static Future<Remote> connect({FlutterSecureStorage? vault}) async {
+    final r = Remote._(
+      await SharedPreferences.getInstance(),
+      vault ?? const FlutterSecureStorage(),
+    );
+    await r._loadCredentials();
     return r;
   }
+
+  /// Reads the key from secure storage. A key left in plain SharedPreferences by
+  /// an older app version is moved over once and then deleted.
+  Future<void> _loadCredentials() async {
+    String? raw;
+    try {
+      raw = await _vault.read(key: _credKey);
+    } catch (_) {
+      // Unreadable vault (e.g. Android keystore reset after a restore): treat as
+      // signed out so the player can simply log in again.
+      raw = null;
+    }
+    final legacy = _prefs.getString(_credKey);
+    if (raw == null && legacy != null) {
+      raw = legacy;
+      try {
+        await _vault.write(key: _credKey, value: legacy);
+      } catch (_) {
+        return _apply(raw); // keep working this session; retry migration next launch
+      }
+    }
+    if (legacy != null) await _prefs.remove(_credKey);
+    _apply(raw);
+  }
+
+  void _apply(String? raw) {
+    if (raw == null) return;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      _uid = j['uid'] as String?;
+      _secret = j['secret'] as String?;
+    } on FormatException {
+      _uid = null;
+      _secret = null;
+    }
+  }
+
+  Future<void> _saveCredentials() =>
+      _vault.write(key: _credKey, value: jsonEncode({'uid': _uid, 'secret': _secret}));
 
   bool get hasAccount => _uid != null && _secret != null;
   String? get uid => _uid;
@@ -43,7 +84,7 @@ class Remote {
     );
     _uid = res['uid'] as String;
     _secret = res['secret'] as String;
-    await _prefs.setString(_credKey, jsonEncode({'uid': _uid, 'secret': _secret}));
+    await _saveCredentials();
     return res;
   }
 
@@ -51,7 +92,7 @@ class Remote {
     final res = await _post('login', {'name': name, 'password': password}, auth: false);
     _uid = res['uid'] as String;
     _secret = res['secret'] as String;
-    await _prefs.setString(_credKey, jsonEncode({'uid': _uid, 'secret': _secret}));
+    await _saveCredentials();
     return res;
   }
 
@@ -67,6 +108,9 @@ class Remote {
   Future<void> forget() async {
     _uid = null;
     _secret = null;
+    try {
+      await _vault.delete(key: _credKey);
+    } catch (_) {}
     await _prefs.remove(_credKey);
   }
 
