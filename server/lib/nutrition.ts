@@ -112,10 +112,15 @@ export function validateImage(base64Data: string, mimeType: string): { cleanBase
   return { cleanBase64, validMime };
 }
 
+/** One slow model must not eat the whole request (the app waits ~25 s). */
+const PER_MODEL_TIMEOUT_MS = 9000;
+/** The model that worked last time on this warm instance; tried first. */
+let workingModel = "";
+
 /** Models tried in order; a model that is unknown to the key (404) is skipped. */
 function candidateModels(): string[] {
   const own = (process.env.GEMINI_MODEL || "").trim();
-  const list = [own, "gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+  const list = [own, workingModel, "gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
   return list.filter((m, i) => m && list.indexOf(m) === i);
 }
 
@@ -155,12 +160,16 @@ async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
       });
     } catch (err) {
       console.error("Gemini connection error:", model, err);
       throw new NutritionError("AI serveri bilan bog'lanishda xatolik yuz berdi", 502);
     }
-    if (response.ok) return response;
+    if (response.ok) {
+      workingModel = model;
+      return response;
+    }
     const text = await response.text();
     console.error("Gemini error:", model, response.status, text);
     lastStatus = response.status;
