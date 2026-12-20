@@ -112,8 +112,46 @@ export function validateImage(base64Data: string, mimeType: string): { cleanBase
   return { cleanBase64, validMime };
 }
 
+/** Models tried in order; a model that is unknown to the key (404) is skipped. */
+function candidateModels(): string[] {
+  const own = (process.env.GEMINI_MODEL || "").trim();
+  const list = [own, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+  return list.filter((m, i) => m && list.indexOf(m) === i);
+}
+
+async function callGemini(apiKey: string, payload: unknown): Promise<Response> {
+  let lastStatus = 0;
+  let lastMessage = "";
+  for (const model of candidateModels()) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      console.error("Gemini connection error:", model, err);
+      throw new NutritionError("AI serveri bilan bog'lanishda xatolik yuz berdi", 502);
+    }
+    if (response.ok) return response;
+    const text = await response.text();
+    console.error("Gemini error:", model, response.status, text);
+    lastStatus = response.status;
+    try {
+      lastMessage = String(JSON.parse(text)?.error?.message || "").slice(0, 120);
+    } catch {
+      lastMessage = "";
+    }
+    if (response.status !== 404 && response.status !== 400) break;
+  }
+  if (lastStatus === 429) throw new NutritionError("AI hozir band, birozdan keyin urining", 429);
+  throw new NutritionError(`Gemini tahlilida xatolik (${lastStatus}) ${lastMessage}`.trim(), 502);
+}
+
 /**
- * Calls Gemini 1.5 Flash Vision API
+ * Calls the Gemini vision API
  */
 export async function analyzeFoodImageWithGemini(
   base64Data: string,
@@ -124,11 +162,9 @@ export async function analyzeFoodImageWithGemini(
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
   if (!apiKey) {
-    console.warn("GEMINI_API_KEY not set. Using intelligent nutrition estimation fallback.");
-    return generateFallbackNutrition(cleanBase64);
+    // A made-up dish for a real photo would mislead the user, so say it plainly instead.
+    throw new NutritionError("AI tahlil hozircha sozlanmagan", 503);
   }
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
   const payload = {
     contents: [
@@ -152,23 +188,7 @@ export async function analyzeFoodImageWithGemini(
     },
   };
 
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-  } catch (err) {
-    console.error("Gemini API connection error:", err);
-    throw new NutritionError("AI serveri bilan bog'lanishda xatolik yuz berdi", 502);
-  }
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Gemini API returned error:", response.status, errorText);
-    throw new NutritionError(`Gemini tahlilida xatolik (${response.status})`, 502);
-  }
+  const response = await callGemini(apiKey, payload);
 
   const resultData = (await response.json()) as any;
   const rawJson = resultData?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -248,55 +268,5 @@ function validateAndSanitizeResult(data: any): NutritionAnalysisResult {
     total_calories: totalCalories,
     total_macronutrients: totalMacros,
     ingredients,
-  };
-}
-
-/**
- * Fallback when GEMINI_API_KEY is not configured in local environment
- */
-function generateFallbackNutrition(base64: string): NutritionAnalysisResult {
-  // Deterministic sample dish based on image hash length
-  const dishes = [
-    {
-      name: "Tovuqli Palov",
-      calories: 650,
-      protein: 34,
-      carbs: 78,
-      fat: 22,
-      ingredients: [
-        { name: "Devzira guruch", estimated_weight_g: 200, calories: 260, protein_g: 5.5, carbs_g: 57, fat_g: 1 },
-        { name: "Tovuq go'shti (file)", estimated_weight_g: 150, calories: 220, protein_g: 27, carbs_g: 0, fat_g: 5.5 },
-        { name: "Sariq sabzi", estimated_weight_g: 80, calories: 35, protein_g: 0.8, carbs_g: 8, fat_g: 0.2 },
-        { name: "O'simlik yog'i", estimated_weight_g: 15, calories: 135, protein_g: 0, carbs_g: 0, fat_g: 15.3 },
-      ],
-    },
-    {
-      name: "Tuxum va Avokadoli Tost",
-      calories: 380,
-      protein: 16,
-      carbs: 28,
-      fat: 23,
-      ingredients: [
-        { name: "Javdar non", estimated_weight_g: 70, calories: 160, protein_g: 5, carbs_g: 28, fat_g: 2 },
-        { name: "Pishirilgan tuxum", estimated_weight_g: 60, calories: 90, protein_g: 8, carbs_g: 0.5, fat_g: 6 },
-        { name: "Yangi avokado", estimated_weight_g: 75, calories: 120, protein_g: 1.5, carbs_g: 6, fat_g: 11 },
-        { name: "Zaytun yog'i", estimated_weight_g: 5, calories: 45, protein_g: 0, carbs_g: 0, fat_g: 5 },
-      ],
-    },
-  ];
-
-  const idx = base64.length % dishes.length;
-  const d = dishes[idx];
-
-  return {
-    dish_name: d.name,
-    confidence_score: 0.94,
-    total_calories: d.calories,
-    total_macronutrients: {
-      protein_g: d.protein,
-      carbs_g: d.carbs,
-      fat_g: d.fat,
-    },
-    ingredients: d.ingredients,
   };
 }

@@ -56,27 +56,24 @@ class NutritionService {
       try {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return NutritionAnalysisResult.fromJson(data);
-      } catch (e) {
+      } on Object catch (e) {
         throw Exception('${AppLang.now('err.parse')}: $e');
       }
-    } else if (response.statusCode == 422) {
-      // Non-food detected
-      try {
-        final body = jsonDecode(response.body) as Map;
-        throw Exception(body['error'] ?? AppLang.now('err.noFood'));
-      } catch (e) {
-        throw Exception(AppLang.now('err.noFoodHint'));
-      }
-    } else if (response.statusCode == 413) {
-      throw Exception(AppLang.now('err.tooBig'));
-    } else {
-      try {
-        final body = jsonDecode(response.body) as Map;
-        throw Exception(body['error'] ?? AppLang.now('err.analysis', {'code': response.statusCode}));
-      } catch (e) {
-        throw Exception(AppLang.now('err.analysis', {'code': response.statusCode}));
-      }
     }
+    // Pick the message first, then throw once: throwing inside the try would be swallowed by its own catch.
+    String? serverMessage;
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body['error'] is String) serverMessage = body['error'] as String;
+    } on FormatException {
+      serverMessage = null;
+    }
+    final message = switch (response.statusCode) {
+      422 => serverMessage ?? AppLang.now('err.noFoodHint'),
+      413 => AppLang.now('err.tooBig'),
+      _ => serverMessage ?? AppLang.now('err.analysis', {'code': response.statusCode}),
+    };
+    throw Exception(message);
   }
 
   /// Demo / Sinov uchun taomlar generatori
