@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../game/game_state.dart';
 
 import '../models/nutrition_models.dart';
 import '../services/nutrition_service.dart';
@@ -61,7 +64,10 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> with SingleTicker
 
   Future<void> _analyzeImage(Uint8List bytes) async {
     try {
-      final res = await NutritionService.analyzeFoodImage(imageBytes: bytes);
+      final res = await NutritionService.analyzeFoodImage(
+        imageBytes: bytes,
+        call: context.read<GameState>().serverCall,
+      );
       if (!mounted) return;
       setState(() {
         _result = res;

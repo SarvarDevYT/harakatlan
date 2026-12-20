@@ -1,79 +1,40 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 
-import '../config.dart';
+import '../game/remote.dart';
 import '../l10n/app_lang.dart';
 import '../models/nutrition_models.dart';
+
+/// Signature of GameState.serverCall.
+typedef ServerCall = Future<Map<String, dynamic>?> Function(String action, Map<String, dynamic> data,
+    {Duration? timeout});
 
 class NutritionService {
   NutritionService._();
 
-  /// Analyzes food image bytes and returns nutrition breakdown
+  /// Sends the photo through the logged-in server call and returns the nutrition breakdown.
   static Future<NutritionAnalysisResult> analyzeFoodImage({
     required Uint8List imageBytes,
+    required ServerCall call,
     String mimeType = 'image/jpeg',
   }) async {
-    final base64Image = base64Encode(imageBytes);
-
-    // Try primary endpoint POST /api/nutrition/analyze
-    final url = Uri.parse('$kServerUrl/api/nutrition/analyze');
-
-    http.Response response;
+    final Map<String, dynamic>? data;
     try {
-      response = await http
-          .post(
-            url,
-            headers: {'Content-Type': 'application/json', 'X-Lang': AppLang.current},
-            body: jsonEncode({
-              'image': base64Image,
-              'mimeType': mimeType,
-            }),
-          )
-          .timeout(const Duration(seconds: 25));
-    } catch (e) {
-      debugPrint('Nutrition analyze direct error, trying action fallback: $e');
-      // Fallback endpoint POST /api/analyzeNutrition
-      try {
-        final fallbackUrl = Uri.parse('$kServerUrl/api/analyzeNutrition');
-        response = await http
-            .post(
-              fallbackUrl,
-              headers: {'Content-Type': 'application/json', 'X-Lang': AppLang.current},
-              body: jsonEncode({
-                'image': base64Image,
-                'mimeType': mimeType,
-              }),
-            )
-            .timeout(const Duration(seconds: 25));
-      } catch (err) {
-        throw Exception(AppLang.now('err.connect'));
-      }
+      data = await call(
+        'analyzeNutrition',
+        {'image': base64Encode(imageBytes), 'mimeType': mimeType},
+        timeout: const Duration(seconds: 40),
+      );
+    } on RemoteError catch (e) {
+      throw Exception(e.message);
     }
-
-    if (response.statusCode == 200) {
-      try {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return NutritionAnalysisResult.fromJson(data);
-      } on Object catch (e) {
-        throw Exception('${AppLang.now('err.parse')}: $e');
-      }
-    }
-    // Pick the message first, then throw once: throwing inside the try would be swallowed by its own catch.
-    String? serverMessage;
+    if (data == null) throw Exception(AppLang.now('err.offline'));
     try {
-      final body = jsonDecode(response.body);
-      if (body is Map && body['error'] is String) serverMessage = body['error'] as String;
-    } on FormatException {
-      serverMessage = null;
+      return NutritionAnalysisResult.fromJson(data);
+    } on Object catch (e) {
+      throw Exception('${AppLang.now('err.parse')}: $e');
     }
-    final message = switch (response.statusCode) {
-      422 => serverMessage ?? AppLang.now('err.noFoodHint'),
-      413 => AppLang.now('err.tooBig'),
-      _ => serverMessage ?? AppLang.now('err.analysis', {'code': response.statusCode}),
-    };
-    throw Exception(message);
   }
 
   /// Demo / Sinov uchun taomlar generatori

@@ -1,9 +1,13 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 import * as game from "../lib/game";
-import { analyzeFoodImageWithGemini, NutritionError } from "../lib/nutrition";
+import * as nutrition from "../lib/nutrition";
+import { NutritionError } from "../lib/nutrition";
 import { localizeError, parseLang } from "../lib/errors_i18n";
 import * as world from "../lib/world";
+
+// Food photos arrive as base64 inside the JSON body.
+export const config = { api: { bodyParser: { sizeLimit: "6mb" } } };
 
 type Handler = (uid: string, data: Record<string, unknown>) => Promise<unknown>;
 
@@ -36,6 +40,7 @@ const actions: Record<string, Handler> = {
   claimDailyGoal: world.claimDailyGoal,
   getMapTerritories: (uid) => game.getMapTerritories(uid),
   listClans: () => game.listClans(),
+  analyzeNutrition: nutrition.analyzeForUser,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -48,11 +53,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (action === "register") return res.status(200).json(await game.register(data));
     if (action === "login") return res.status(200).json(await game.login(data));
-    if (action === "analyzeNutrition") {
-      const base64Data = String(data.image || data.base64 || "").trim();
-      const mimeType = String(data.mimeType || data.contentType || "image/jpeg").trim();
-      return res.status(200).json(await analyzeFoodImageWithGemini(base64Data, mimeType));
-    }
     const fn = actions[action];
     if (!fn) return res.status(404).json({ error: localizeError("Bunday amal yo'q", lang) });
     const uid = await game.authenticate(req.headers.authorization);

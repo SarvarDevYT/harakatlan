@@ -1,3 +1,6 @@
+import { db, GameError } from "./game";
+import { dayKey } from "./rules";
+
 /**
  * AI Food Nutrition & Calorie Estimation Service
  * Powered by Google Gemini 1.5 Flash Vision
@@ -314,4 +317,36 @@ function validateAndSanitizeResult(data: any): NutritionAnalysisResult {
     total_macronutrients: totalMacros,
     ingredients,
   };
+}
+
+/** Photos one player may analyse per day: every analysis costs real money. */
+export const DAILY_ANALYSES = 10;
+
+/** Logged-in entry point: checks the daily allowance, then analyses the photo. */
+export async function analyzeForUser(uid: string, data: Record<string, unknown>): Promise<NutritionAnalysisResult & { left: number }> {
+  const image = String(data.image || data.base64 || "").trim();
+  if (!image) throw new NutritionError("Rasm ma'lumotlari yuborilmadi (image yoki base64 maydoni bo'sh)", 400);
+  const mime = String(data.mimeType || data.contentType || "image/jpeg").trim();
+  validateImage(image, mime);
+
+  const ref = db().collection("users").doc(uid);
+  const today = dayKey();
+  // Reserve the slot first so parallel requests cannot all slip through.
+  const used = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new GameError("Profil topilmadi", 404);
+    const prev = snap.data()?.nutritionDay;
+    const n = prev?.day === today ? Number(prev.n) || 0 : 0;
+    if (n >= DAILY_ANALYSES) throw new NutritionError("Bugungi tahlil limiti tugadi (kuniga 10 ta). Ertaga qaytib keling.", 429);
+    tx.set(ref, { nutritionDay: { day: today, n: n + 1 } }, { merge: true });
+    return n + 1;
+  });
+  try {
+    const result = await analyzeFoodImageWithGemini(image, mime);
+    return { ...result, left: DAILY_ANALYSES - used };
+  } catch (e) {
+    // The player got nothing, so give the slot back.
+    await ref.set({ nutritionDay: { day: today, n: Math.max(0, used - 1) } }, { merge: true }).catch(() => undefined);
+    throw e;
+  }
 }

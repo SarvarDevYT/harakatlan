@@ -96,8 +96,8 @@ class Remote {
     return res;
   }
 
-  Future<Map<String, dynamic>> call(String action, [Map<String, dynamic>? data]) =>
-      _post(action, data ?? const {}, auth: true);
+  Future<Map<String, dynamic>> call(String action, [Map<String, dynamic>? data, Duration? timeout]) =>
+      _post(action, data ?? const {}, auth: true, timeout: timeout);
 
   Future<void> saveFcmToken(String token) async {
     try {
@@ -114,7 +114,8 @@ class Remote {
     await _prefs.remove(_credKey);
   }
 
-  Future<Map<String, dynamic>> _post(String action, Map<String, dynamic> data, {required bool auth}) async {
+  Future<Map<String, dynamic>> _post(String action, Map<String, dynamic> data,
+      {required bool auth, Duration? timeout}) async {
     final http.Response res;
     try {
       res = await http
@@ -127,7 +128,7 @@ class Remote {
             },
             body: jsonEncode(data),
           )
-          .timeout(const Duration(seconds: 20));
+          .timeout(timeout ?? const Duration(seconds: 20));
     } catch (_) {
       throw RemoteError(AppLang.now('err.offline'));
     }

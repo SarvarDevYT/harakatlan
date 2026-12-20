@@ -720,10 +720,10 @@ class GameState extends ChangeNotifier {
 
   /// Calls a server action for features outside this class (the live map).
   /// Returns null when the app is offline; server errors are thrown.
-  Future<Map<String, dynamic>?> serverCall(String action, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>?> serverCall(String action, Map<String, dynamic> data, {Duration? timeout}) async {
     final r = _remote;
     if (r == null) return null;
-    return r.call(action, data);
+    return r.call(action, data, timeout);
   }
 
   /// Foydalanuvchilarni qidirish (online yoki offline)
