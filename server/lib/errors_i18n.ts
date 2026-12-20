@@ -41,6 +41,8 @@ const EXACT: Record<string, Pair> = {
   "Bu sovg'a allaqachon olingan": ["Эта награда уже получена", "This reward was already claimed"],
   "Vazifa hali bajarilmagan": ["Задание ещё не выполнено", "The quest is not completed yet"],
   "Hudud uchun kamida 3 ta nuqta kerak": ["Для территории нужно минимум 3 точки", "A territory needs at least 3 points"],
+  "Yurish izi uzilib qolgan, hudud saqlanmadi": ["Маршрут прерван, территория не сохранена", "The walked route has a gap, the territory was not saved"],
+  "Hudud juda katta, hudud saqlanmadi": ["Территория слишком большая, она не сохранена", "The territory is too large and was not saved"],
   "AI serveri bilan bog'lanishda xatolik yuz berdi": ["Ошибка соединения с ИИ-сервером", "Could not reach the AI server"],
   "AI modelidan javob olinmadi": ["Нет ответа от ИИ-модели", "No response from the AI model"],
   "AI javobini o'qib bo'lmadi": ["Не удалось прочитать ответ ИИ", "Could not read the AI response"],

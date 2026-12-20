@@ -28,6 +28,7 @@ import {
   questProgress,
   WEEKLY_QUESTS,
 } from "./rules";
+import { downsample, isValidCoordinate, MAX_SEGMENT_KM, MAX_TERRITORY_KM2, MAX_TERRITORY_POINTS, maxSegmentKm, polygonAreaKm2 } from "./geo";
 
 // ---------------------------------------------------------------- setup
 
@@ -804,19 +805,30 @@ export async function saveTerritory(uid: string, data: Data) {
   if (!meSnap.exists) throw new GameError("Profil topilmadi", 404);
   const me = meSnap.data() as UserDoc;
 
-  const rawPoints = Array.isArray(data.points) ? data.points : [];
-  const points = rawPoints
-    .slice(0, 200)
+  const rawPoints: unknown[] = Array.isArray(data.points) ? data.points : [];
+  // Look at no more than a few thousand raw samples, then thin them evenly so a
+  // long walk keeps its whole outline instead of being cut after 200 points.
+  const valid = rawPoints
+    .slice(0, 5000)
     .map((p: any) => ({ lat: Number(p?.lat), lng: Number(p?.lng) }))
-    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    .filter(isValidCoordinate);
 
-  if (points.length < 3) {
+  if (valid.length < 3) {
     throw new GameError("Hudud uchun kamida 3 ta nuqta kerak");
   }
+  if (maxSegmentKm(valid) > MAX_SEGMENT_KM) {
+    throw new GameError("Yurish izi uzilib qolgan, hudud saqlanmadi");
+  }
+  const points = downsample(valid, MAX_TERRITORY_POINTS);
 
   const centerLat = Number(data.centerLat) || points[0].lat;
   const centerLng = Number(data.centerLng) || points[0].lng;
-  const areaKm2 = Math.max(0, Math.round((Number(data.areaKm2) || 0) * 1000) / 1000);
+  // The client's own areaKm2 is ignored: the area comes from the walked outline.
+  const computedKm2 = polygonAreaKm2(points);
+  if (computedKm2 > MAX_TERRITORY_KM2) {
+    throw new GameError("Hudud juda katta, hudud saqlanmadi");
+  }
+  const areaKm2 = Math.round(computedKm2 * 1000) / 1000;
 
   const docRef = await db().collection("territories").add({
     uid,

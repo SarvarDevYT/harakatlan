@@ -186,10 +186,9 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     if (meters >= 10) {
       g.addDistance(meters / 1000.0);
       if (hasPolygon) {
-        final areaKm2 = (meters / 1000.0) * 0.15;
+        // Maydonni server o'zi nuqtalardan hisoblaydi.
         g.saveTerritory(
           _walkTrack.map((p) => (lat: p.latitude, lng: p.longitude)).toList(),
-          areaKm2,
         );
       }
       ScaffoldMessenger.of(context).showSnackBar(
@@ -241,7 +240,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
     return Stack(
       children: [
         Positioned.fill(
-          child: FlutterMap(
+          child: RepaintBoundary(child: FlutterMap(
             mapController: _mapController,
           options: MapOptions(
             initialCenter: center,
@@ -445,7 +444,7 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
               ],
             ),
           ],
-        ),
+        )),
         ),
 
         // Floating Action Buttons (faqat to'liq xarita rejimida)

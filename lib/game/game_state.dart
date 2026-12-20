@@ -751,7 +751,7 @@ class GameState extends ChangeNotifier {
   }
 
   /// Yangi egallangan hududni serverga saqlash
-  Future<void> saveTerritory(List<({double lat, double lng})> points, double areaKm2) async {
+  Future<void> saveTerritory(List<({double lat, double lng})> points) async {
     if (points.length < 3) return;
     final avgLat = points.map((p) => p.lat).reduce((a, b) => a + b) / points.length;
     final avgLng = points.map((p) => p.lng).reduce((a, b) => a + b) / points.length;
@@ -761,7 +761,6 @@ class GameState extends ChangeNotifier {
       try {
         await r.call('saveTerritory', {
           'points': points.map((p) => {'lat': p.lat, 'lng': p.lng}).toList(),
-          'areaKm2': areaKm2,
           'centerLat': avgLat,
           'centerLng': avgLng,
         });
