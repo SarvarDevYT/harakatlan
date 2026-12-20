@@ -89,20 +89,28 @@ class _InboxCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final won = item.attacked; // "attacked" = we lost
-    final icon = won ? Icons.local_fire_department_rounded : Icons.shield_rounded;
-    final color = won ? QC.red : QC.lime;
-    final title = context.t(won ? 'inbox.attacked' : 'inbox.repelled');
-    final sub = won
-        ? context.t('inbox.bodyLost', {'by': item.by, 'd': item.defenseLost, 's': item.soldiersLost})
-        : context.t('inbox.bodyHeld', {'by': item.by});
+    final landLost = item.kind == InboxKind.landLost;
+    final bad = won || landLost;
+    final icon = landLost
+        ? Icons.flag_rounded
+        : won
+            ? Icons.local_fire_department_rounded
+            : Icons.shield_rounded;
+    final color = landLost ? QC.orange : (won ? QC.red : QC.lime);
+    final title = landLost ? context.t('inbox.landLost') : context.t(won ? 'inbox.attacked' : 'inbox.repelled');
+    final sub = landLost
+        ? context.t('inbox.landBody', {'by': item.by, 'n': item.cells})
+        : won
+            ? context.t('inbox.bodyLost', {'by': item.by, 'd': item.defenseLost, 's': item.soldiersLost})
+            : context.t('inbox.bodyHeld', {'by': item.by});
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassCard(
         radius: 20,
         padding: const EdgeInsets.all(16),
-        color: won ? const Color(0x14FF5A4E) : QC.glass,
-        borderColor: won ? const Color(0x33FF5A4E) : QC.glassBorder,
+        color: bad ? color.withAlpha(20) : QC.glass,
+        borderColor: bad ? color.withAlpha(51) : QC.glassBorder,
         child: Row(children: [
           Container(
             width: 48,

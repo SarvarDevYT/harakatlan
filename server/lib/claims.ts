@@ -17,6 +17,8 @@ export interface ClaimPlan {
   claimed: number;
   stolen: number;
   blocked: number;
+  /** previous owner -> how many of their cells were taken */
+  victims: Map<string, number>;
   /** chunk id -> cells to write */
   writes: Map<string, Record<string, StoredCell>>;
 }
@@ -32,6 +34,7 @@ export function planClaims(
   let stolen = 0;
   let blocked = 0;
   const writes = new Map<string, Record<string, StoredCell>>();
+  const victims = new Map<string, number>();
   for (const cell of wanted) {
     const id = chunkId(cell);
     const key = cellKey(cell);
@@ -46,9 +49,37 @@ export function planClaims(
       blocked++;
     } else {
       stolen++;
+      victims.set(current.o, (victims.get(current.o) ?? 0) + 1);
       take = true;
     }
     if (take) writes.set(id, { ...(writes.get(id) ?? {}), [key]: { o: uid, t: now } });
   }
-  return { claimed, stolen, blocked, writes };
+  return { claimed, stolen, blocked, victims, writes };
+}
+
+/** Walks from the same thief within this long are folded into one message. */
+export const LAND_LOST_MERGE_MS = 10 * 60 * 1000;
+const INBOX_LIMIT = 20;
+
+export interface LandLostItem {
+  id: string;
+  kind: string;
+  by: string;
+  at: number;
+  cells?: number;
+  read: boolean;
+}
+
+/**
+ * Adds "X took N of your cells" to an inbox. A thief walking across your land
+ * would otherwise bury the inbox, so an unread message from the same person in
+ * the last few minutes just gets its count raised.
+ */
+export function addLandLost<T extends LandLostItem>(inbox: readonly T[], by: string, cells: number, now: number, makeItem: (n: LandLostItem) => T): T[] {
+  const last = inbox[inbox.length - 1];
+  if (last && last.kind === "landLost" && last.by === by && !last.read && now - last.at < LAND_LOST_MERGE_MS) {
+    return [...inbox.slice(0, -1), { ...last, cells: (last.cells ?? 0) + cells, at: now }];
+  }
+  const item = makeItem({ id: `${now}_land_${by.slice(0, 4)}`, kind: "landLost", by, at: now, cells, read: false });
+  return [...inbox, item].slice(-INBOX_LIMIT);
 }

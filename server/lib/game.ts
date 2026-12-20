@@ -94,11 +94,13 @@ export interface UserDoc {
 
 export interface InboxItem {
   id: string;
-  kind: "attacked" | "defended";
+  kind: "attacked" | "defended" | "landLost";
   by: string;
   at: number;
   defenseLost: number;
   soldiersLost: number;
+  /** landLost only: how many cells were taken */
+  cells?: number;
   read: boolean;
 }
 

@@ -242,21 +242,41 @@ class AttackResult {
 
 
 /// "Your castle was attacked" message from the server.
+enum InboxKind { attacked, defended, landLost }
+
 class InboxItem {
-  InboxItem({required this.id, required this.attacked, required this.by, required this.defenseLost, required this.soldiersLost});
+  InboxItem({
+    required this.id,
+    required this.kind,
+    required this.by,
+    required this.defenseLost,
+    required this.soldiersLost,
+    this.cells = 0,
+  });
 
   final String id;
-  final bool attacked; // false = we held the walls
+  final InboxKind kind;
   final String by;
   final int defenseLost;
   final int soldiersLost;
 
+  /// landLost only: how many of our cells were taken.
+  final int cells;
+
+  /// True when we lost a battle (false = we held the walls).
+  bool get attacked => kind == InboxKind.attacked;
+
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
         id: j['id'] as String,
-        attacked: j['kind'] == 'attacked',
+        kind: switch (j['kind']) {
+          'attacked' => InboxKind.attacked,
+          'landLost' => InboxKind.landLost,
+          _ => InboxKind.defended,
+        },
         by: j['by'] as String? ?? '?',
         defenseLost: (j['defenseLost'] as num?)?.toInt() ?? 0,
         soldiersLost: (j['soldiersLost'] as num?)?.toInt() ?? 0,
+        cells: (j['cells'] as num?)?.toInt() ?? 0,
       );
 }
 

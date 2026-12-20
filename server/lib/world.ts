@@ -4,8 +4,8 @@
 
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
-import { db, GameError } from "./game";
-import { planClaims, type StoredCell } from "./claims";
+import { db, GameError, type InboxItem } from "./game";
+import { addLandLost, planClaims, type StoredCell } from "./claims";
 import { type Cell, cellCenter, cellKey, chunkId, chunkIdsInBounds, isValidCell, parseCellKey } from "./grid";
 import { distanceKm, isValidCoordinate } from "./geo";
 import { blurPosition, cellDelayMs, parseVisibility, positionAccess, visibilityOf, type Target, type Viewer } from "./privacy";
@@ -89,7 +89,22 @@ export async function claimCells(uid: string, data: Data) {
     const existing = new Map<string, Record<string, StoredCell>>();
     snaps.forEach((s, i) => existing.set(chunkIds[i], (s.data()?.cells ?? {}) as Record<string, StoredCell>));
 
-    const { claimed, stolen, blocked, writes } = planClaims(wanted, existing, uid, now);
+    const { claimed, stolen, blocked, victims, writes } = planClaims(wanted, existing, uid, now);
+
+    // Everything is read before the first write: tell each player who lost land.
+    const victimIds = [...victims.keys()];
+    const victimSnaps = victimIds.length ? await tx.getAll(...victimIds.map(userRef)) : [];
+    victimSnaps.forEach((snap, i) => {
+      if (!snap.exists) return; // account was deleted
+      const owner = snap.data() as { inbox?: InboxItem[] };
+      const inbox = addLandLost(owner.inbox ?? [], String(me.name ?? "?"), victims.get(victimIds[i]) ?? 0, now, (n) => ({
+        ...n,
+        kind: "landLost",
+        defenseLost: 0,
+        soldiersLost: 0,
+      }) as InboxItem);
+      tx.update(userRef(victimIds[i]), { inbox });
+    });
 
     for (const [id, changed] of writes) tx.set(chunkRef(id), { cells: changed }, { merge: true });
 
@@ -222,4 +237,42 @@ export async function getMapView(uid: string, data: Data) {
     me: { visibility, ghost: visibility === "hidden", total: Number(mine.cellsClaimed) || 0 },
     serverTime: now,
   };
+}
+
+const LEADERBOARD_SIZE = 20;
+
+interface LeaderRow {
+  rank: number;
+  id: string;
+  name: string;
+  castleLevel: number;
+  cells: number;
+  mine: boolean;
+}
+
+/** Players who have claimed the most cells so far, plus where the caller stands. */
+export async function getLeaderboard(uid: string) {
+  const top = await db().collection("users").orderBy("cellsClaimed", "desc").limit(LEADERBOARD_SIZE).get();
+  const rows: LeaderRow[] = top.docs
+    .map((d) => ({ id: d.id, u: d.data() as Data }))
+    .filter(({ u }) => (Number(u.cellsClaimed) || 0) > 0)
+    .map(({ id, u }, i) => ({
+      rank: i + 1,
+      id,
+      name: String(u.name ?? "?"),
+      castleLevel: Number(u.castleLevel ?? 1),
+      cells: Number(u.cellsClaimed) || 0,
+      mine: id === uid,
+    }));
+
+  let me: LeaderRow | null = rows.find((r) => r.mine) ?? null;
+  if (!me) {
+    const mine = ((await userRef(uid).get()).data() ?? {}) as Data;
+    const cells = Number(mine.cellsClaimed) || 0;
+    if (cells > 0) {
+      const ahead = await db().collection("users").where("cellsClaimed", ">", cells).count().get();
+      me = { rank: ahead.data().count + 1, id: uid, name: String(mine.name ?? "?"), castleLevel: Number(mine.castleLevel ?? 1), cells, mine: true };
+    }
+  }
+  return { rows, me };
 }

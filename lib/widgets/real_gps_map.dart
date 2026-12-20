@@ -14,6 +14,7 @@ import '../l10n/app_lang.dart';
 import '../screens/attack_result_screen.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'leaderboard_sheet.dart';
 import 'region_selector_sheet.dart';
 import 'world_hud.dart';
 import 'world_layers.dart';
@@ -367,6 +368,16 @@ class _RealGpsMapWidgetState extends State<RealGpsMapWidget> with SingleTickerPr
                   iconColor: _follow ? QC.lime : Colors.white,
                   tooltip: context.t('world.follow'),
                   onPressed: () => _recenter(me),
+                ),
+                const SizedBox(height: 10),
+                _MapActionBtn(
+                  icon: Icons.emoji_events_rounded,
+                  iconColor: QC.gold,
+                  tooltip: context.t('lb.tip'),
+                  onPressed: () => showLeaderboard(
+                    context,
+                    () => context.read<GameState>().serverCall('getLeaderboard', const {}),
+                  ),
                 ),
               ],
             ),

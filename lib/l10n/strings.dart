@@ -1392,4 +1392,17 @@ const strings = <String, Map<String, String>>{
   'world.visClan': {'uz': 'Faqat klan a\'zolari sizni ko\'radi', 'ru': 'Вас видят только соклановцы', 'en': 'Only your clanmates can see you'},
   'world.visHidden': {'uz': 'Siz hech kimga ko\'rinmaysiz', 'ru': 'Вас никто не видит', 'en': 'Nobody can see you'},
   'world.approx': {'uz': 'Taxminiy joylashuv (~100 m)', 'ru': 'Примерное местоположение (~100 м)', 'en': 'Approximate location (~100 m)'},
+
+  'inbox.landLost': {'uz': 'Hududingiz egallandi', 'ru': 'Ваша земля захвачена', 'en': 'Your land was taken'},
+  'inbox.landBody': {'uz': '{by} sizning {n} ta katagingizni egalladi. Qaytarib olish uchun o\'sha yerdan yuring.', 'ru': '{by} занял ваших клеток: {n}. Пройдите там, чтобы вернуть их.', 'en': '{by} took {n} of your cells. Walk there to take them back.'},
+  'lb.title': {'uz': 'Reyting', 'ru': 'Рейтинг', 'en': 'Leaderboard'},
+  'lb.sub': {'uz': 'Eng ko\'p katak egallaganlar', 'ru': 'Больше всех захваченных клеток', 'en': 'Most cells claimed'},
+  'lb.cells': {'uz': '{n} katak', 'ru': '{n} клеток', 'en': '{n} cells'},
+  'lb.you': {'uz': 'Siz', 'ru': 'Вы', 'en': 'You'},
+  'lb.empty': {'uz': 'Hali hech kim katak olmadi. Birinchi bo\'ling!', 'ru': 'Пока никто не занял клеток. Будьте первым!', 'en': 'Nobody has claimed cells yet. Be the first!'},
+  'lb.myRank': {'uz': 'Sizning o\'rningiz', 'ru': 'Ваше место', 'en': 'Your place'},
+  'lb.error': {'uz': 'Reytingni yuklab bo\'lmadi', 'ru': 'Не удалось загрузить рейтинг', 'en': 'Could not load the leaderboard'},
+  'lb.retry': {'uz': 'Qayta urinish', 'ru': 'Повторить', 'en': 'Try again'},
+
+  'lb.tip': {'uz': 'Reyting', 'ru': 'Рейтинг', 'en': 'Leaderboard'},
 };
