@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import * as game from "../lib/game";
 import { analyzeFoodImageWithGemini, NutritionError } from "../lib/nutrition";
 import { localizeError, parseLang } from "../lib/errors_i18n";
+import * as world from "../lib/world";
 
 type Handler = (uid: string, data: Record<string, unknown>) => Promise<unknown>;
 
@@ -27,6 +28,9 @@ const actions: Record<string, Handler> = {
   deleteAccount: (uid) => game.deleteAccount(uid),
   readInbox: (uid) => game.readInbox(uid),
   saveTerritory: game.saveTerritory,
+  claimCells: world.claimCells,
+  getMapView: world.getMapView,
+  setGhost: world.setGhost,
   getMapTerritories: (uid) => game.getMapTerritories(uid),
   listClans: () => game.listClans(),
 };

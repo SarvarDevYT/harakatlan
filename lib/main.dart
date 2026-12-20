@@ -8,6 +8,7 @@ import 'config.dart';
 import 'game/game_state.dart';
 import 'game/remote.dart';
 import 'game/step_service.dart';
+import 'game/world_service.dart';
 import 'l10n/app_lang.dart';
 import 'screens/clan_screen.dart';
 import 'screens/home_screen.dart';
@@ -42,6 +43,7 @@ Future<void> main() async {
     providers: [
       ChangeNotifierProvider.value(value: game),
       ChangeNotifierProvider.value(value: lang),
+      ChangeNotifierProvider(create: (_) => WorldService(game.serverCall)),
     ],
     child: const HarakatlanApp(),
   ));
